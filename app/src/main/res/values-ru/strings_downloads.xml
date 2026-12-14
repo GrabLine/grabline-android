@@ -24,7 +24,6 @@
     <string name="pc_unreachable">Не в сети</string>
     <string name="time_left">Осталось %1$s</string>
     <string name="bytes_counted">Скачано %1$s</string>
-    <string name="per_second">%1$s/s</string>
     <string name="size_of">%1$s из %2$s</string>
     <string name="size_unknown">Размер неизвестен</string>
     <string name="downloads_empty">Поделитесь ссылкой с GrabLine или нажмите +</string>

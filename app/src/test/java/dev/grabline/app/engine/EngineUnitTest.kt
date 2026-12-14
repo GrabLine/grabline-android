@@ -32,8 +32,8 @@ class EngineUnitTest {
 
     @Test fun sizesReadLikeTheSpecExample() {
         assertEquals("2.1 GB", formatSize((2.1 * 1024 * 1024 * 1024).toLong()))
-        assertEquals("900 MB", formatSize(900L * 1024 * 1024))
-        assertEquals("Needs 2.1 GB, 900 MB free", EngineText.needsSpace((2.1 * 1024 * 1024 * 1024).toLong(), 900L * 1024 * 1024))
+        assertEquals("900.0 MB", formatSize(900L * 1024 * 1024))
+        assertEquals("Needs 2.1 GB, 900.0 MB free", EngineText.needsSpace((2.1 * 1024 * 1024 * 1024).toLong(), 900L * 1024 * 1024))
     }
 
     @Test fun idleConnectionsStealTheTailOfTheBiggestRange() {

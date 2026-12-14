@@ -325,7 +325,7 @@ Every failure tells the user what happened and what to do next, in plain words, 
 | Server has no range support | One connection; a restart after an interruption | "This server can't resume; it will restart if interrupted" |
 | File changed on the server mid-download | Restarts cleanly rather than mixing versions | "The file changed on the server, so it started again" |
 | Link expired or needs sign-in (403, 401) | Stops after a short retry | "The site refused this download. Open it in your browser and try again from there" |
-| Not enough space | Checks before starting; stops, never retries | "Needs 2.1 GB, 900 MB free" with a link to storage settings |
+| Not enough space | Checks before starting; stops, never retries | "Needs 2.1 GB, 900.0 MB free" with a link to storage settings |
 | Same filename already exists | Saves as `name (1).ext` | The real name in the row |
 | Page link with no downloadable media | Says so, offers the browser | "This is a web page, not a file" |
 | DRM service (Netflix, Spotify) | Refuses up front | "Netflix protects its media with DRM. GrabLine can't download it" |

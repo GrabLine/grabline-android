@@ -24,7 +24,6 @@
     <string name="pc_unreachable">غير متصل</string>
     <string name="time_left">المتبقي %1$s</string>
     <string name="bytes_counted">تم تنزيل %1$s</string>
-    <string name="per_second">%1$s/s</string>
     <string name="size_of">%1$s من %2$s</string>
     <string name="size_unknown">الحجم غير معروف</string>
     <string name="downloads_empty">شارك رابطًا مع GrabLine أو اضغط +</string>

@@ -4,7 +4,6 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.text.format.Formatter
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +18,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
+import dev.grabline.app.format.ByteText
 import dev.grabline.app.ui.theme.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -457,7 +457,7 @@ private fun QualityChip(wire: String, selected: Boolean, size: Long?, context: C
     val name = if (wire == "best") stringResource(R.string.add_quality_best) else wire.let {
         if (it.endsWith("p")) it else it.uppercase()
     }
-    val sizeText = size?.let { Formatter.formatShortFileSize(context, it) }
+    val sizeText = size?.let { ByteText.size(it) }
     val desc = if (sizeText != null) {
         stringResource(R.string.add_quality_description_size, name, sizeText)
     } else {

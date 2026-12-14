@@ -1,0 +1,3 @@
+Sizes and speeds now read exactly like GrabLine on the PC (1.33.2).
+- A PC download shows the same size on the phone and the PC: 6.9 GB on both, not 7.44 GB on one.
+- Every screen, notification and message uses the same units (1024-based, one decimal; MB/s with two).

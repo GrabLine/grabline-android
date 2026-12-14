@@ -232,7 +232,7 @@ class DownloadEngineTest {
         val s = serve(Misbehaving { ranged(it, big) })
         val job = download()
         assertEquals(PhoneJobStatus.FAILED, job.status)
-        assertEquals("Needs 3 MB, 1 MB free", job.error)
+        assertEquals("Needs 3.0 MB, 1.0 MB free", job.error)
         assertTrue("only the probe ran", s.fetches().isEmpty())
         assertEquals(0, storage.scratchFiles().size)
     }

@@ -83,25 +83,6 @@ data class ManualForm(
     val hasError get() = addressError || portError || codeError
 }
 
-/** Speeds and sizes for the PC screen. */
-object Formatting {
-    enum class Unit { B, KB, MB, GB }
-
-    data class Sized(val unit: Unit, val text: String, val whole: Long)
-
-    fun size(bytes: Long): Sized {
-        val b = bytes.coerceAtLeast(0)
-        return when {
-            b >= 1L shl 30 -> Sized(Unit.GB, one(b / (1L shl 30).toDouble()), b)
-            b >= 1L shl 20 -> Sized(Unit.MB, one(b / (1L shl 20).toDouble()), b)
-            b >= 1L shl 10 -> Sized(Unit.KB, one(b / 1024.0), b)
-            else -> Sized(Unit.B, b.toString(), b)
-        }
-    }
-
-    private fun one(v: Double) = String.format(Locale.getDefault(), "%.1f", v)
-}
-
 @androidx.annotation.StringRes
 fun PcStatus.labelRes(): Int = when (this) {
     PcStatus.Online -> dev.grabline.app.R.string.status_online
