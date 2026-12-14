@@ -1,6 +1,7 @@
 package dev.grabline.app.engine
 
 import dev.grabline.app.data.AppSettings
+import dev.grabline.app.format.ByteText
 import java.io.File
 import java.io.IOException
 import java.util.Locale
@@ -28,16 +29,8 @@ object EngineText {
     fun needsSpace(need: Long, free: Long) = "Needs ${formatSize(need)}, ${formatSize(free)} free"
 }
 
-/** "2.1 GB", "900 MB", "12 KB". */
-fun formatSize(bytes: Long): String {
-    val b = bytes.coerceAtLeast(0)
-    return when {
-        b >= 1L shl 30 -> String.format(Locale.ROOT, "%.1f GB", b / (1024.0 * 1024 * 1024))
-        b >= 1L shl 20 -> String.format(Locale.ROOT, "%.0f MB", b / (1024.0 * 1024))
-        b >= 1L shl 10 -> String.format(Locale.ROOT, "%.0f KB", b / 1024.0)
-        else -> "$b B"
-    }
-}
+/** "2.1 GB", "900.0 MB", "12.0 KB": the same text as GrabLine on the PC ([ByteText]). */
+fun formatSize(bytes: Long): String = ByteText.size(bytes)
 
 /** Settings the engine reads (SPEC "Settings", Phone downloads). */
 data class EngineConfig(
