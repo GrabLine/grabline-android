@@ -24,7 +24,6 @@
     <string name="pc_unreachable">Sin conexión</string>
     <string name="time_left">Quedan %1$s</string>
     <string name="bytes_counted">%1$s descargados</string>
-    <string name="per_second">%1$s/s</string>
     <string name="size_of">%1$s de %2$s</string>
     <string name="size_unknown">Tamaño desconocido</string>
     <string name="downloads_empty">Comparte un enlace con GrabLine o toca +</string>

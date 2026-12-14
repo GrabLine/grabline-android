@@ -24,7 +24,6 @@
     <string name="pc_unreachable">آف لائن</string>
     <string name="time_left">%1$s باقی</string>
     <string name="bytes_counted">%1$s ڈاؤن لوڈ ہوا</string>
-    <string name="per_second">%1$s/s</string>
     <string name="size_of">%2$s میں سے %1$s</string>
     <string name="size_unknown">سائز نامعلوم</string>
     <string name="downloads_empty">GrabLine کو کوئی لنک شیئر کریں، یا + دبائیں</string>

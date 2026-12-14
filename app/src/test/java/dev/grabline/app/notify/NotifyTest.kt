@@ -25,7 +25,7 @@ class NotifyTest {
     @Test fun minutesLeft() = assertEquals("45 percent, 2 minutes left", a.announce(45 * mb, 100 * mb, 55 * mb / 120))
     @Test fun noSpeedGivesPercentOnly() = assertEquals("45 percent", a.announce(45, 100, 0))
     @Test fun unknownTotalNoSpeedWaiting() = assertEquals("Waiting", a.announce(0, -1, 0))
-    @Test fun unknownTotalShowsSize() = assertEquals("120 MB downloaded", a.announce(120 * mb, 0, 1000))
+    @Test fun unknownTotalShowsSize() = assertEquals("120.0 MB downloaded", a.announce(120 * mb, 0, 1000))
     @Test fun singularSecond() = assertEquals("50 percent, 1 second left", a.announce(50, 100, 50))
     @Test fun hoursLeft() = assertEquals("1 percent, 2 hours left", a.announce(1 * mb, 100 * mb, 14_000))
 

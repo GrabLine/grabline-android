@@ -24,7 +24,6 @@
     <string name="pc_unreachable">Çevrimdışı</string>
     <string name="time_left">%1$s kaldı</string>
     <string name="bytes_counted">%1$s indirildi</string>
-    <string name="per_second">%1$s/s</string>
     <string name="size_of">%1$s / %2$s</string>
     <string name="size_unknown">Boyut bilinmiyor</string>
     <string name="downloads_empty">GrabLine\'a bir bağlantı paylaş veya + simgesine dokun</string>
