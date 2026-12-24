@@ -1,3 +1,5 @@
-Sizes and speeds now read exactly like GrabLine on the PC (1.33.2).
-- A PC download shows the same size on the phone and the PC: 6.9 GB on both, not 7.44 GB on one.
-- Every screen, notification and message uses the same units (1024-based, one decimal; MB/s with two).
+Sizes and speeds read exactly like GrabLine on the PC (1.33.2).
+- Files saved with a video title keep the right ending, so they open in your apps.
+- When YouTube changes and downloads fail, the app offers the update that fixes it.
+- The quality buttons stay in place while a video loads.
+- A PC that is off stays "offline" instead of flickering.

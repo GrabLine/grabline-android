@@ -347,7 +347,18 @@ private fun Section(title: String, content: @Composable () -> Unit) {
 @Composable
 private fun LinkSummary(state: AddUiState, onToggle: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        state.title?.let { Text(it, style = MaterialTheme.typography.titleMedium) }
+        // The title arrives while the user is choosing: keep its two lines from the start, or the quality
+        // chips slide down under the finger and the wrong one is picked.
+        val video = state.showQuality && state.links.size == 1
+        (state.title ?: if (video && state.analysis == AnalysisUi.Loading) stringResource(R.string.add_analysing) else null)?.let {
+            Text(
+                it,
+                style = MaterialTheme.typography.titleMedium,
+                minLines = if (video) 2 else 1,
+                maxLines = if (video) 2 else Int.MAX_VALUE,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
         if (state.links.size == 1) {
             Text(state.links[0], maxLines = 3, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
         } else {
@@ -423,7 +434,7 @@ private fun DeviceChoice(state: AddUiState, onSelect: (String) -> Unit, onSelect
                     modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = o.desc },
                     label = {
                         Column {
-                            Text(o.name, maxLines = 2)
+                            Text(o.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             o.status?.let { Text(it, style = MaterialTheme.typography.labelSmall) }
                         }
                     },
