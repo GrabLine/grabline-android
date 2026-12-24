@@ -293,8 +293,12 @@ internal class JobRunner(private val env: Env, private val id: Long, private val
 
     /** A name taken from the link is replaced by what the server says it is (Content-Disposition, redirect, type). */
     private suspend fun nameFromServer(job: PhoneJobRow, probe: Probe) {
-        if (job.name != fileNameFor(null, job.url)) return // the person or a PC chose this name
-        val better = betterFileName(job.name, probe.disposition, probe.contentType, probe.finalUrl)
+        val better = if (job.name == fileNameFor(null, job.url)) {
+            betterFileName(job.name, probe.disposition, probe.contentType, probe.finalUrl)
+        } else {
+            // The person or a PC chose this name: keep it, but a title without an extension opens in no app.
+            withExtension(job.name, probe.disposition, probe.contentType, probe.finalUrl ?: job.url)
+        }
         if (better != job.name) dao.rename(id, better)
     }
 

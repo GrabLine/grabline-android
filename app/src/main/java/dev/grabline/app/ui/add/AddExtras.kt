@@ -2,7 +2,6 @@ package dev.grabline.app.ui.add
 
 import android.content.Context
 import android.text.format.DateFormat
-import android.text.format.Formatter
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,6 +18,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import dev.grabline.app.format.ByteText
 import dev.grabline.app.ui.theme.TextButton
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberTimePickerState
@@ -116,7 +116,7 @@ private fun ClipBox(value: String, label: String, error: Boolean, onChange: (Str
 @Composable
 private fun formatLine(row: FormatRow, context: Context): String {
     val resolution = row.height?.let { "${it}p" } ?: stringResource(R.string.add_format_audio_only)
-    val size = row.sizeBytes?.let { Formatter.formatShortFileSize(context, it) }
+    val size = row.sizeBytes?.let { ByteText.size(it) }
     return listOfNotNull(resolution, row.codec.takeIf { it.isNotBlank() }, row.container.takeIf { it.isNotBlank() }, size)
         .joinToString(" · ")
 }

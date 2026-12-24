@@ -52,13 +52,6 @@
     <string name="pc_queue_row">%1$s, %2$s</string>
     <string name="pc_speed_now">Velocità attuale</string>
     <string name="pc_today">Scaricato oggi</string>
-    <string name="pc_speed_unit_mbs">%1$s MB/s</string>
-    <string name="pc_speed_unit_kbs">%1$s KB/s</string>
-    <string name="pc_speed_unit_bs">%1$d B/s</string>
-    <string name="pc_size_gb">%1$s GB</string>
-    <string name="pc_size_mb">%1$s MB</string>
-    <string name="pc_size_kb">%1$s KB</string>
-    <string name="pc_size_b">%1$d B</string>
     <string name="pc_pause_all">Metti tutto in pausa</string>
     <string name="pc_resume_all">Riprendi tutto</string>
     <string name="pc_speed_cap">Limite di velocità</string>

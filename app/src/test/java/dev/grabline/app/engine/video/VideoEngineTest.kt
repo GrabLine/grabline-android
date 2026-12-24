@@ -134,6 +134,11 @@ class VideoEngineTest {
     @Test fun errorsBecomePlainFailures() {
         assertEquals(VideoFailure.SITE_CHANGED, VideoErrors.classify("ERROR: [youtube] x: Unable to extract nsig function; please report this issue"))
         assertEquals(VideoFailure.SITE_CHANGED, VideoErrors.classify("Make sure you are using the latest version"))
+        assertEquals(
+            VideoFailure.SITE_CHANGED,
+            VideoErrors.classify("ERROR: [youtube] x: No video formats found!; please report this issue on https://github.com/yt-dlp/yt-dlp/issues"),
+        )
+        assertEquals(VideoFailure.NO_VIDEO, VideoErrors.classify("ERROR: [generic] x: No video formats found!"))
         assertEquals(VideoFailure.DRM, VideoErrors.classify("ERROR: [x] This video is DRM protected"))
         assertEquals(VideoFailure.NO_MEDIA, VideoErrors.classify("ERROR: Unsupported URL: https://example.com/page"))
         assertEquals(VideoFailure.REFUSED, VideoErrors.classify("ERROR: unable to download video data: HTTP Error 403: Forbidden"))

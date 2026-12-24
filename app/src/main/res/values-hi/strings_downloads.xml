@@ -24,7 +24,6 @@
     <string name="pc_unreachable">ऑफ़लाइन</string>
     <string name="time_left">%1$s बाकी</string>
     <string name="bytes_counted">%1$s डाउनलोड हुआ</string>
-    <string name="per_second">%1$s/s</string>
     <string name="size_of">%1$s में से %2$s</string>
     <string name="size_unknown">आकार अज्ञात</string>
     <string name="downloads_empty">GrabLine को कोई लिंक शेयर करें, या + दबाएँ</string>

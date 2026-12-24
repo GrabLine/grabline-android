@@ -24,7 +24,6 @@
     <string name="pc_unreachable">Offline</string>
     <string name="time_left">Faltam %1$s</string>
     <string name="bytes_counted">%1$s baixados</string>
-    <string name="per_second">%1$s/s</string>
     <string name="size_of">%1$s de %2$s</string>
     <string name="size_unknown">Tamanho desconhecido</string>
     <string name="downloads_empty">Compartilhe um link com o GrabLine ou toque em +</string>

@@ -194,16 +194,18 @@ class ConnectionManager(
 
     private suspend fun runLoop(pcId: String, wake: MutableSharedFlow<Unit>) {
         var failures = 0
+        var woken = false
         while (wanted) {
             val pc = pcs.get(pcId) ?: return
             if (pc.removedAt != null) { setState(pcId, PcLinkState.PairingRemoved); return }
-            setState(pcId, PcLinkState.Connecting)
+            // Quiet retries keep saying "last seen": switching to Connecting each time made the lists flicker.
+            if (failures == 0 || woken) setState(pcId, PcLinkState.Connecting)
             val session = connect(pc)
             if (session == null) {
                 if (terminal(pcId)) return
                 setState(pcId, PcLinkState.Offline(pc.lastSeenAt))
                 failures++
-                waitOrWake(wake, backoff(failures))
+                woken = waitOrWake(wake, backoff(failures))
                 continue
             }
             failures = 0
@@ -236,9 +238,9 @@ class ConnectionManager(
         return base + Random.nextLong(0, base / 4 + 1)
     }
 
-    private suspend fun waitOrWake(wake: SharedFlow<Unit>, millis: Long) {
-        withTimeoutOrNull(millis) { wake.first() }
-    }
+    /** True when something asked for a new attempt before the time was up. */
+    private suspend fun waitOrWake(wake: SharedFlow<Unit>, millis: Long): Boolean =
+        withTimeoutOrNull(millis) { wake.first() } != null
 
     // -------------------------------------------------------------- connecting
 

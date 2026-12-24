@@ -124,7 +124,7 @@ class AccessibilityTest {
             canStart = true,
         ),
         onSelectPc = {}, onSelectQuality = {}, onSelectQueue = {}, onSelectFolder = {},
-        onToggleLinks = {}, onRetry = {}, onStart = {}, onPairClick = {},
+        onToggleLinks = {}, onRetry = {}, onStart = {}, onPairClick = {}, onTryAsVideo = {},
     )
 
     @Composable private fun Devices() = DevicesScreen(
