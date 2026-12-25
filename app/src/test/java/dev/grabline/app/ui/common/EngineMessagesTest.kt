@@ -105,7 +105,7 @@ class EngineMessagesTest {
         assertTrue(server, "503" in server)
 
         val space = localizeEngineMessage(ar, EngineText.needsSpace(3_500_000_000L, 120_000_000L))
-        assertTrue(space, "3.3 GB" in space && "114 MB" in space)
+        assertTrue(space, "3.3 GB" in space && "114.4 MB" in space)
 
         val many = localizeEngineMessage(inLocale("de"), CloudText.tooMany(200))
         assertTrue(many, "200" in many)

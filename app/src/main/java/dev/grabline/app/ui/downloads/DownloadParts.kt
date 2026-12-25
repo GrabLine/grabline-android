@@ -3,7 +3,6 @@ package dev.grabline.app.ui.downloads
 import android.content.Context
 import android.os.SystemClock
 import android.text.format.DateUtils
-import android.text.format.Formatter
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -27,6 +26,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.grabline.app.R
+import dev.grabline.app.format.ByteText
 import dev.grabline.app.notify.AndroidAnnounceFormatter
 import dev.grabline.app.notify.ProgressAnnouncer
 import dev.grabline.app.ui.common.localizeEngineMessage
@@ -48,7 +48,9 @@ class AndroidStatusStrings(private val context: Context) : StatusStrings {
     override fun unknown() = s(R.string.status_unknown)
 }
 
-fun sizeText(context: Context, bytes: Long): String = Formatter.formatFileSize(context, bytes)
+/** Same text as GrabLine on the PC writes (see [ByteText]). */
+@Suppress("UNUSED_PARAMETER")
+fun sizeText(context: Context, bytes: Long): String = ByteText.size(bytes)
 
 fun deviceName(context: Context, device: Device): String = when (device) {
     Device.Phone -> context.getString(R.string.badge_phone)
@@ -62,7 +64,7 @@ fun lastSeenText(context: Context, row: DownloadRow, now: Long = System.currentT
 }
 
 fun speedText(context: Context, speed: Long): String =
-    context.getString(R.string.per_second, Formatter.formatFileSize(context, speed))
+    ByteText.speed(speed)
 
 fun timeLeftText(context: Context, seconds: Long): String =
     context.getString(R.string.time_left, DateUtils.formatElapsedTime(seconds))

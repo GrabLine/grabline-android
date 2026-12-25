@@ -24,7 +24,6 @@
     <string name="pc_unreachable">离线</string>
     <string name="time_left">剩余 %1$s</string>
     <string name="bytes_counted">已下载 %1$s</string>
-    <string name="per_second">%1$s/s</string>
     <string name="size_of">%1$s / %2$s</string>
     <string name="size_unknown">大小未知</string>
     <string name="downloads_empty">向 GrabLine 分享链接，或点按 +</string>

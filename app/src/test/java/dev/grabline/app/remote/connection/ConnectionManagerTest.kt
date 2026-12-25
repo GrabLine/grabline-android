@@ -262,6 +262,22 @@ class ConnectionManagerTest {
         waitState("PcTooOld") { it == PcLinkState.PcTooOld }
     }
 
+    @Test fun quietRetriesStayOfflineButAskingShowsConnecting() = runBlocking<Unit> {
+        db.pcs().upsert(pc(lastGood = "10.0.0.1"))
+        fake.modes["10.0.0.1"] = FakePc.Mode.Unreachable()
+        fake.modes["10.0.0.2"] = FakePc.Mode.Unreachable()
+        manager.setWanted(true)
+        waitState("Offline") { it is PcLinkState.Offline }
+        val seen = CopyOnWriteArrayList<PcLinkState?>()
+        val watcher = launch(Dispatchers.Default) { manager.states.collect { seen += it["pcA"] } }
+        val before = fake.attempts.size
+        eventually(what = "a quiet retry") { fake.attempts.size.takeIf { it > before + 1 } }
+        assertTrue("quiet retries flickered: $seen", seen.none { it is PcLinkState.Connecting })
+        manager.retryNow("pcA")
+        eventually(what = "Connecting after asking") { seen.firstOrNull { it is PcLinkState.Connecting } }
+        watcher.cancel()
+    }
+
     @Test fun close1001GoesOfflineThenReconnects() = runBlocking<Unit> {
         db.pcs().upsert(pc(lastGood = "10.0.0.1"))
         val seen = CopyOnWriteArrayList<PcLinkState>()

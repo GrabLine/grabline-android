@@ -184,6 +184,9 @@ object VideoErrors {
         return when {
             "drm" in t && ("protected" in t || "has drm" in t || "drm media" in t) -> VideoFailure.DRM
             "unsupported url" in t -> VideoFailure.NO_MEDIA
+            // A YouTube address is always a video: no formats means yt-dlp no longer understands the site.
+            "[youtube" in t && ("no video formats found" in t || "requested format is not available" in t ||
+                "only images are available" in t) -> VideoFailure.SITE_CHANGED
             "no video could be found" in t || "no video in this" in t || "no video formats found" in t || "there is no video" in t ||
                 "does not contain any video" in t || "no media found" in t -> VideoFailure.NO_VIDEO
             "no space left" in t || "enospc" in t -> VideoFailure.NO_SPACE

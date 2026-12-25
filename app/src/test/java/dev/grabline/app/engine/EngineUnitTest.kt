@@ -32,8 +32,8 @@ class EngineUnitTest {
 
     @Test fun sizesReadLikeTheSpecExample() {
         assertEquals("2.1 GB", formatSize((2.1 * 1024 * 1024 * 1024).toLong()))
-        assertEquals("900 MB", formatSize(900L * 1024 * 1024))
-        assertEquals("Needs 2.1 GB, 900 MB free", EngineText.needsSpace((2.1 * 1024 * 1024 * 1024).toLong(), 900L * 1024 * 1024))
+        assertEquals("900.0 MB", formatSize(900L * 1024 * 1024))
+        assertEquals("Needs 2.1 GB, 900.0 MB free", EngineText.needsSpace((2.1 * 1024 * 1024 * 1024).toLong(), 900L * 1024 * 1024))
     }
 
     @Test fun idleConnectionsStealTheTailOfTheBiggestRange() {
@@ -103,6 +103,15 @@ class EngineUnitTest {
         assertNull(dispositionName("attachment"))
         assertNull(dispositionName("attachment; filename*=UTF-8''%E6%9"))
         assertNull(dispositionName(null))
+    }
+
+    @Test fun aChosenTitleGetsTheServersExtension() {
+        val title = "What if you follow Price into the submarine.. _"
+        assertEquals("$title.mp4", withExtension(title, null, "video/mp4", "https://h/watch"))
+        assertEquals("$title.mkv", withExtension(title, null, null, "https://h/a/clip.mkv"))
+        assertEquals("$title.pdf", withExtension(title, "attachment; filename=\"x.pdf\"", null, null))
+        assertEquals("Mine.mp3", withExtension("Mine.mp3", "attachment; filename=\"x.pdf\"", "video/mp4", null))
+        assertEquals("Plain", withExtension("Plain", null, "application/octet-stream", "https://h/get"))
     }
 
     @Test fun betterNamesUseWhatTheServerSaid() {

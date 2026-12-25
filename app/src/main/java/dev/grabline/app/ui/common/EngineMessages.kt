@@ -151,7 +151,7 @@ internal object EngineMessages {
 
     private const val ANY = "(.+?)"
     private const val NUMBER = "(\\d+)"
-    private const val SIZE = "(\\d+(?:\\.\\d+)? (?:GB|MB|KB|B))"
+    private const val SIZE = "(\\d+(?:\\.\\d+)? (?:TB|GB|MB|KB|B))"
 
     private val patterns: List<Pattern> = listOf(
         pattern(EngineText.server(7654321), listOf("7654321"), listOf(NUMBER), R.string.msg_server_error),

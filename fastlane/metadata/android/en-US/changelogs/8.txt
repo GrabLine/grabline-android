@@ -1,0 +1,5 @@
+Sizes and speeds read exactly like GrabLine on the PC (1.33.2).
+- Files saved with a video title keep the right ending, so they open in your apps.
+- When YouTube changes and downloads fail, the app offers the update that fixes it.
+- The quality buttons stay in place while a video loads.
+- A PC that is off stays "offline" instead of flickering.

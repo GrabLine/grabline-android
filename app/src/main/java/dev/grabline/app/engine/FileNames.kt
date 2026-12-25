@@ -121,7 +121,17 @@ private val MIME_EXTENSIONS = mapOf(
 
 private fun hasExtension(name: String): Boolean {
     val dot = name.lastIndexOf('.')
-    return dot > 0 && dot < name.length - 1 && name.length - dot <= 11
+    // "Into the submarine.. _" ends in punctuation, not in an extension.
+    return dot > 0 && dot < name.length - 1 && name.length - dot <= 11 &&
+        name.substring(dot + 1).all { it.isLetterOrDigit() || it == '-' || it == '_' } &&
+        name.substring(dot + 1).any { it.isLetterOrDigit() }
+}
+
+/** The chosen name [current], with the extension the server's own name or content type gives it when it has none. */
+fun withExtension(current: String, disposition: String?, contentType: String?, finalUrl: String?): String {
+    if (hasExtension(current)) return current
+    val served = betterFileName("file", disposition, contentType, finalUrl)
+    return if (hasExtension(served)) "$current.${served.substringAfterLast('.')}" else current
 }
 
 /**

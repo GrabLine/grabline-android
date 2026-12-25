@@ -24,7 +24,6 @@
     <string name="pc_unreachable">オフライン</string>
     <string name="time_left">残り %1$s</string>
     <string name="bytes_counted">%1$s ダウンロード済み</string>
-    <string name="per_second">%1$s/s</string>
     <string name="size_of">%1$s / %2$s</string>
     <string name="size_unknown">サイズ不明</string>
     <string name="downloads_empty">GrabLine にリンクを共有するか、+ をタップしてください</string>

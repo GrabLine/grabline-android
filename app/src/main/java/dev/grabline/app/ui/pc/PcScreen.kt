@@ -14,6 +14,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.clickable
 import androidx.compose.material3.AlertDialog
+import dev.grabline.app.format.ByteText
 import dev.grabline.app.ui.theme.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -41,7 +42,6 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.grabline.app.R
 import dev.grabline.app.remote.PcRemote
 import dev.grabline.app.ui.common.localizedEngineMessage
-import dev.grabline.app.ui.devices.Formatting
 import dev.grabline.app.ui.devices.PcStatus
 import dev.grabline.app.ui.devices.SpeedUnit
 import dev.grabline.app.ui.devices.labelRes
@@ -343,24 +343,7 @@ private fun QueueChoice(label: String, selected: Boolean, onClick: () -> Unit) {
     }
 }
 
-@Composable
-private fun sizeText(bytes: Long): String {
-    val s = Formatting.size(bytes)
-    return when (s.unit) {
-        Formatting.Unit.GB -> stringResource(R.string.pc_size_gb, s.text)
-        Formatting.Unit.MB -> stringResource(R.string.pc_size_mb, s.text)
-        Formatting.Unit.KB -> stringResource(R.string.pc_size_kb, s.text)
-        Formatting.Unit.B -> stringResource(R.string.pc_size_b, s.whole)
-    }
-}
+// Same text as the PC's own window shows for these figures.
+private fun sizeText(bytes: Long): String = ByteText.size(bytes)
 
-@Composable
-private fun speedText(bytesPerSecond: Long): String {
-    val s = Formatting.size(bytesPerSecond)
-    return when (s.unit) {
-        Formatting.Unit.GB -> stringResource(R.string.pc_speed_unit_mbs, Formatting.size(bytesPerSecond).let { String.format(java.util.Locale.getDefault(), "%.0f", bytesPerSecond / 1048576.0) })
-        Formatting.Unit.MB -> stringResource(R.string.pc_speed_unit_mbs, s.text)
-        Formatting.Unit.KB -> stringResource(R.string.pc_speed_unit_kbs, s.text)
-        Formatting.Unit.B -> stringResource(R.string.pc_speed_unit_bs, s.whole)
-    }
-}
+private fun speedText(bytesPerSecond: Long): String = ByteText.speed(bytesPerSecond)

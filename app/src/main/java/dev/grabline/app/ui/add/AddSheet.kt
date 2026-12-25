@@ -4,7 +4,6 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.text.format.Formatter
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +18,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
+import dev.grabline.app.format.ByteText
 import dev.grabline.app.ui.theme.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -347,7 +347,18 @@ private fun Section(title: String, content: @Composable () -> Unit) {
 @Composable
 private fun LinkSummary(state: AddUiState, onToggle: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        state.title?.let { Text(it, style = MaterialTheme.typography.titleMedium) }
+        // The title arrives while the user is choosing: keep its two lines from the start, or the quality
+        // chips slide down under the finger and the wrong one is picked.
+        val video = state.showQuality && state.links.size == 1
+        (state.title ?: if (video && state.analysis == AnalysisUi.Loading) stringResource(R.string.add_analysing) else null)?.let {
+            Text(
+                it,
+                style = MaterialTheme.typography.titleMedium,
+                minLines = if (video) 2 else 1,
+                maxLines = if (video) 2 else Int.MAX_VALUE,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
         if (state.links.size == 1) {
             Text(state.links[0], maxLines = 3, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
         } else {
@@ -423,7 +434,7 @@ private fun DeviceChoice(state: AddUiState, onSelect: (String) -> Unit, onSelect
                     modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = o.desc },
                     label = {
                         Column {
-                            Text(o.name, maxLines = 2)
+                            Text(o.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             o.status?.let { Text(it, style = MaterialTheme.typography.labelSmall) }
                         }
                     },
@@ -457,7 +468,7 @@ private fun QualityChip(wire: String, selected: Boolean, size: Long?, context: C
     val name = if (wire == "best") stringResource(R.string.add_quality_best) else wire.let {
         if (it.endsWith("p")) it else it.uppercase()
     }
-    val sizeText = size?.let { Formatter.formatShortFileSize(context, it) }
+    val sizeText = size?.let { ByteText.size(it) }
     val desc = if (sizeText != null) {
         stringResource(R.string.add_quality_description_size, name, sizeText)
     } else {
