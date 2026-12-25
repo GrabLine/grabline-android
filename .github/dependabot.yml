@@ -9,9 +9,23 @@ updates:
       timezone: Asia/Karachi
     open-pull-requests-limit: 5
     groups:
-      gradle-dependencies:
+      # The Android plugin, Kotlin, KSP and Gradle have to move together, and
+      # often need build script changes, so they must not hold back the rest.
+      build-tools:
+        patterns:
+          - "com.android.*"
+          - "org.jetbrains.kotlin*"
+          - "com.google.devtools.ksp*"
+          - "gradle-wrapper"
+          - "gradle"
+        exclude-patterns:
+          - "org.jetbrains.kotlinx*"
+      libraries:
         patterns:
           - "*"
+        update-types:
+          - minor
+          - patch
   - package-ecosystem: github-actions
     directory: /
     schedule:
