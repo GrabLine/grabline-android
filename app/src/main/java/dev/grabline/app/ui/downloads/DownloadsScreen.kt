@@ -75,6 +75,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.grabline.app.R
 import dev.grabline.app.data.OutboxItem
 import dev.grabline.app.engine.PhoneEngine
+import dev.grabline.app.ui.common.HowToDownload
 import dev.grabline.app.ui.common.localizeEngineMessage
 import dev.grabline.app.ui.common.localizedEngineMessage
 import dev.grabline.app.remote.PcRemote
@@ -86,7 +87,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * The Downloads tab. [selectedRowKey] highlights the open row in the two-pane layout
- * (see [rowKey]); [onLinksPasted] receives links typed or pasted into the empty state.
+ * (see [rowKey]); [onLinksPasted] receives links typed or pasted into the box at the top.
  */
 @Composable
 fun DownloadsRoute(
@@ -97,6 +98,8 @@ fun DownloadsRoute(
     onLinksPasted: (List<String>) -> Unit = {},
     selectedRowKey: String? = null,
     phone: PhoneEngine? = null,
+    onBrowse: (() -> Unit)? = null,
+    onSearchWeb: ((String) -> Unit)? = null,
 ) {
     val vm: DownloadsViewModel = viewModel(
         factory = viewModelFactory { initializer { DownloadsViewModel(remote, createSavedStateHandle(), phone = phone) } },
@@ -119,6 +122,8 @@ fun DownloadsRoute(
             onDismissFailed = vm::dismissFailed,
             onLinksPasted = onLinksPasted,
             onAddClick = onAddClick,
+            onBrowse = onBrowse,
+            onSearchWeb = onSearchWeb,
         ),
         selectedRowKey = selectedRowKey,
         modifier = modifier,
@@ -139,6 +144,8 @@ class DownloadsActions(
     val onDismissFailed: (Long) -> Unit,
     val onLinksPasted: (List<String>) -> Unit,
     val onAddClick: () -> Unit,
+    val onBrowse: (() -> Unit)? = null,
+    val onSearchWeb: ((String) -> Unit)? = null,
 )
 
 @Composable
@@ -184,7 +191,16 @@ fun DownloadsScreen(
 
     Box(modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            if (state.selecting) SelectionBar(state, actions) else Header()
+            if (state.selecting) {
+                SelectionBar(state, actions)
+            } else {
+                Header()
+                PasteBox(
+                    onLinks = actions.onLinksPasted,
+                    onSearch = actions.onSearchWeb,
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+                )
+            }
             FilterRow(state, actions)
             PullToRefreshBox(
                 isRefreshing = state.refreshing,
@@ -329,17 +345,7 @@ private fun DownloadList(state: DownloadsUiState, actions: DownloadsActions, sel
 
 @Composable
 private fun EmptyState(actions: DownloadsActions) {
-    Column(
-        Modifier.fillMaxWidth().padding(vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        PasteBox(onLinks = actions.onLinksPasted)
-        Text(
-            stringResource(R.string.downloads_empty),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
+    HowToDownload(Modifier.padding(vertical = 16.dp), onBrowse = actions.onBrowse)
 }
 
 private val RUNNING = setOf(

@@ -6,7 +6,6 @@
     <string name="tab_settings">Einstellungen</string>
     <string name="add_a_link">Link hinzufügen</string>
     <string name="share_label">GrabLine</string>
-    <string name="paste_a_link">Link einfügen</string>
     <string name="paste_button">Einfügen</string>
     <string name="paste_button_description">Link aus der Zwischenablage einfügen</string>
     <string name="go_button">OK</string>

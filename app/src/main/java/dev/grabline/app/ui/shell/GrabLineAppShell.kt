@@ -207,10 +207,10 @@ fun GrabLineAppShell(
         onBatteryTipDismiss()
     }
 
-    // "Send the link you copied?" once per distinct copy.
+    // "Download the link you copied?" once per distinct copy.
     val offered by clipboardOffer.collectAsState()
-    val offerText = stringResource(R.string.shell_offer_copied)
-    val offerAction = stringResource(R.string.shell_offer_send)
+    val offerText = stringResource(R.string.shell_offer_download)
+    val offerAction = stringResource(R.string.shell_offer_download_action)
     LaunchedEffect(offered) {
         val link = offered ?: return@LaunchedEffect
         val result = snackbar.showSnackbar(offerText, actionLabel = offerAction, withDismissAction = true)

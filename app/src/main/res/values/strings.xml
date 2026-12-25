@@ -5,7 +5,6 @@
     <string name="tab_settings">Settings</string>
     <string name="add_a_link">Add a link</string>
     <string name="share_label">GrabLine</string>
-    <string name="paste_a_link">Paste a link</string>
     <string name="paste_button">Paste</string>
     <string name="paste_button_description">Paste a link from the clipboard</string>
     <string name="go_button">Go</string>

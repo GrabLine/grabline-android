@@ -29,16 +29,13 @@
     <string name="add_menu_description">%1$s: %2$s. يفتح قائمة</string>
     <string name="add_not_downloadable">هذه صفحة ويب وليست ملفًا</string>
     <string name="add_try_as_video">جرّب كفيديو</string>
-    <string name="add_open_in_browser">فتح في المتصفح</string>
     <string name="add_open_in_browser_description">افتح هذا الرابط في متصفحك</string>
-    <string name="add_start_now">ابدأ الآن</string>
     <string name="add_start_now_description">أرسل الرابط إلى الحاسوب المختار الآن</string>
     <string name="add_sending">جارٍ الإرسال…</string>
     <string name="add_already_sent">أُرسل مسبقًا</string>
     <string name="add_send_failed">تعذّر الإرسال. حاول مرة أخرى</string>
     <string name="add_sent_to">أُرسل إلى %1$s</string>
     <string name="add_will_send_later">سيُرسل عند عودة حاسوبك</string>
-    <string name="add_start_phone_description">ابدأ التنزيل على هذا الهاتف الآن</string>
     <string name="add_phone_folder">الحفظ في</string>
     <string name="add_phone_folder_change">تغيير</string>
     <string name="add_phone_folder_change_description">مجلد الحفظ: %1$s. تغيير المجلد</string>

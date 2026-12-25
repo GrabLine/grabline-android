@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="shell_offer_copied">¿Enviar el enlace que copiaste?</string>
-    <string name="shell_offer_send">Enviar</string>
     <string name="shell_pick_a_download">Elige una descarga para ver sus detalles</string>
     <string name="shell_battery_tip">Tu teléfono pausó las descargas para ahorrar batería. ¿Dejar que GrabLine siga en segundo plano?</string>
     <string name="shell_battery_tip_action">Ajustes</string>

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Adding a link -->
+    <string name="paste_or_type_a_link">Paste or type a link</string>
+    <string name="paste_search_web">Search the web for this</string>
+    <string name="add_enter_link">Paste the link of a video, a file, a torrent or a web page.</string>
+    <string name="add_browse_instead">Find it in the browser</string>
+    <string name="add_download_button">Download</string>
+    <string name="add_download_description">Download to this phone now</string>
+    <string name="add_more_options">More options</string>
+    <string name="add_fewer_options">Fewer options</string>
+    <string name="add_more_options_description">Folder, start time and other options</string>
+    <string name="add_page_explain">This link opens a web page. Open it here, then tap Download on the video or file you want.</string>
+    <string name="add_open_in_app">Open in GrabLine\'s browser</string>
+    <string name="add_open_in_other">Open in another browser</string>
+    <string name="shell_offer_download">Download the link you copied?</string>
+    <string name="shell_offer_download_action">Download</string>
+
+    <!-- How to download -->
+    <string name="howto_title">How to download</string>
+    <string name="howto_heading">Three ways to download</string>
+    <string name="howto_browse_title">Browse</string>
+    <string name="howto_browse_text">Open the Browser tab, find a video or a file, then tap Download.</string>
+    <string name="howto_paste_title">Paste</string>
+    <string name="howto_paste_text">Copy a link in any app, then tap Paste at the top of Downloads.</string>
+    <string name="howto_share_title">Share</string>
+    <string name="howto_share_text">In another app, tap Share and choose GrabLine.</string>
+    <string name="howto_open_browser">Open the browser</string>
+</resources>

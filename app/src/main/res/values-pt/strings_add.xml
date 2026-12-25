@@ -29,16 +29,13 @@
     <string name="add_menu_description">%1$s: %2$s. Abre uma lista</string>
     <string name="add_not_downloadable">Isto é uma página da web, não um arquivo</string>
     <string name="add_try_as_video">Tentar como vídeo</string>
-    <string name="add_open_in_browser">Abrir no navegador</string>
     <string name="add_open_in_browser_description">Abrir este link no navegador</string>
-    <string name="add_start_now">Iniciar agora</string>
     <string name="add_start_now_description">Enviar o link agora para o PC escolhido</string>
     <string name="add_sending">Enviando…</string>
     <string name="add_already_sent">Já enviado</string>
     <string name="add_send_failed">Não foi possível enviar. Tente novamente</string>
     <string name="add_sent_to">Enviado para %1$s</string>
     <string name="add_will_send_later">Será enviado quando o seu PC voltar</string>
-    <string name="add_start_phone_description">Iniciar agora o download neste telefone</string>
     <string name="add_phone_folder">Salvar em</string>
     <string name="add_phone_folder_change">Alterar</string>
     <string name="add_phone_folder_change_description">Pasta de destino: %1$s. Alterar a pasta</string>

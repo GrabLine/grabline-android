@@ -22,9 +22,9 @@ class DownloadsScreenTest {
         }
     }
 
-    @Test fun emptyStateInvitesToShareALink() {
+    @Test fun emptyStateShowsHowToDownload() {
         show()
-        compose.onNodeWithText("Share a link to GrabLine, or tap +").assertExists()
+        compose.onNodeWithText("Three ways to download").assertExists()
     }
 
     @Test fun rowDescriptionIncludesPercentAndTimeLeft() {
