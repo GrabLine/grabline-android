@@ -29,7 +29,9 @@ val splitAbis = gradle.startParameter.taskNames.any { it.contains("release", ign
 
 android {
     namespace = "dev.grabline.app"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
 
     defaultConfig {
         applicationId = "dev.grabline.app"
