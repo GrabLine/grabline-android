@@ -57,6 +57,8 @@ android {
     packaging {
         // youtubedl-android loads Python and FFmpeg from zipped .so files in the native library directory.
         jniLibs.useLegacyPackaging = true
+        // The three BouncyCastle jars each carry the same licence file.
+        resources.pickFirsts += "META-INF/LICENSE.md"
     }
 
     signingConfigs {
