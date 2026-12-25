@@ -1,5 +1,6 @@
 package dev.grabline.app.engine.torrent
 
+import dev.grabline.app.browser.forVisit
 import dev.grabline.app.engine.Env
 import dev.grabline.app.engine.EngineConfig
 import dev.grabline.app.engine.EngineSettings
@@ -75,12 +76,12 @@ internal class TorrentRunner(
 
     private class NotATorrent : IOException("not a torrent")
 
-    private suspend fun source(url: String): TorrentSource {
+    private suspend fun source(url: String, pageUrl: String?): TorrentSource {
         if (sourceFile.exists()) return TorrentSource.Metainfo(sourceFile.readBytes())
         return when (TorrentRouting.route(url)) {
             LinkRoute.MAGNET -> TorrentSource.Magnet(url.trim())
             LinkRoute.TORRENT_URL -> {
-                val bytes = fetchTorrent(url.trim())
+                val bytes = fetchTorrent(url.trim(), pageUrl)
                 dir.mkdirs()
                 sourceFile.writeBytes(bytes)
                 TorrentSource.Metainfo(bytes)
@@ -89,9 +90,9 @@ internal class TorrentRunner(
         }
     }
 
-    private suspend fun fetchTorrent(url: String): ByteArray = withContext(env.io) {
+    private suspend fun fetchTorrent(url: String, pageUrl: String?): ByteArray = withContext(env.io) {
         val request = Request.Builder().url(url).header("Accept-Encoding", "identity").build()
-        env.client.newCall(request).execute().use { r ->
+        env.client.forVisit(env.session, pageUrl).newCall(request).execute().use { r ->
             if (!r.isSuccessful) throw IOException("HTTP ${r.code}")
             val body = r.body ?: throw NotATorrent()
             // Read at most one byte past the limit (readByteArray(n) would demand exactly n bytes).
@@ -107,7 +108,7 @@ internal class TorrentRunner(
     private suspend fun attempt() {
         val job = dao.get(id) ?: return
         dir.mkdirs()
-        val src = source(job.url)
+        val src = source(job.url, job.pageUrl)
         val hash = backend.add(
             src, data, resumeFile.takeIf { it.exists() }?.readBytes(), job.sequential,
             if (job.torrentFiles != null) StoredFiles.wanted(job.fileMask, StoredFiles.decode(job.torrentFiles).size) else null,
@@ -234,7 +235,7 @@ internal class TorrentRunner(
         var stopped = false
         try {
             hash = backend.add(
-                source(job.url), data, resumeFile.takeIf { it.exists() }?.readBytes(), false,
+                source(job.url, job.pageUrl), data, resumeFile.takeIf { it.exists() }?.readBytes(), false,
                 StoredFiles.wanted(job.fileMask, StoredFiles.decode(job.torrentFiles).size).takeIf { job.torrentFiles != null },
             )
             var lastResume = env.clock()

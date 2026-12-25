@@ -65,6 +65,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.grabline.app.R
+import dev.grabline.app.browser.BrowserVisit
 import dev.grabline.app.data.AppSettings
 import dev.grabline.app.engine.PhoneEngine
 import dev.grabline.app.ui.settings.folderLabel
@@ -102,6 +103,8 @@ fun AddSheetRoute(
     onSearch: ((String) -> Unit)? = null,
     /** "Find it in the browser" under the link box. */
     onBrowse: (() -> Unit)? = null,
+    /** Set when the sheet was opened from GrabLine's browser. */
+    visit: BrowserVisit? = null,
 ) {
     // Opened with the + button there is no link yet: the sheet asks for one first, then shows the options for it.
     var typed by rememberSaveable(initialLinks) { mutableStateOf(listOf<String>()) }
@@ -122,7 +125,7 @@ fun AddSheetRoute(
         if (links.isEmpty()) {
             LinkEntry(settings, onLinks = { typed = it }, onSearch = onSearch, onBrowse = onBrowse)
         } else {
-            AddOptions(remote, settings, links, sourceTitle, onDismiss, torrentFileUri, onSent, onPairClick, phone, linkProbe, onOpenInApp)
+            AddOptions(remote, settings, links, sourceTitle, onDismiss, torrentFileUri, onSent, onPairClick, phone, linkProbe, onOpenInApp, visit)
         }
     }
 }
@@ -175,14 +178,15 @@ private fun AddOptions(
     phone: PhoneEngine?,
     linkProbe: LinkProbe,
     onOpenInApp: ((String) -> Unit)?,
+    visit: BrowserVisit?,
 ) {
     val vm: AddViewModel = viewModel(
-        key = "add:" + initialLinks.joinToString("\n") + "|" + torrentFileUri.orEmpty(),
+        key = "add:" + initialLinks.joinToString("\n") + "|" + torrentFileUri.orEmpty() + "|" + visit?.toString().orEmpty(),
         factory = viewModelFactory {
             initializer { AddViewModel(remote, settings, createSavedStateHandle(), phone, linkProbe) }
         },
     )
-    LaunchedEffect(initialLinks, sourceTitle) { vm.init(initialLinks, sourceTitle, torrentFileUri) }
+    LaunchedEffect(initialLinks, sourceTitle) { vm.init(initialLinks, sourceTitle, torrentFileUri, visit) }
     val state by vm.state.collectAsState()
 
     val context = LocalContext.current

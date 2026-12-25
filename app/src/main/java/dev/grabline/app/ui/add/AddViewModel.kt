@@ -4,6 +4,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.grabline.app.browser.BrowserVisit
 import dev.grabline.app.data.AppSettings
 import dev.grabline.app.data.Setting
 import dev.grabline.app.engine.Checksum
@@ -156,6 +157,7 @@ class AddViewModel(
         val folder: String?,
         val expanded: Boolean,
         val phoneFolder: String?,
+        val visit: BrowserVisit?,
     )
     private data class Transient(
         val analysis: AnalysisUi = AnalysisUi.Idle,
@@ -196,9 +198,10 @@ class AddViewModel(
             handle.getStateFlow<String?>(FOLDER, null),
             handle.getStateFlow(EXPANDED, false),
             handle.getStateFlow<String?>(PHONE_FOLDER, null),
-        ) { q, f, e, pf -> listOf(q, f, e, pf) },
+            handle.getStateFlow<BrowserVisit?>(VISIT, null),
+        ) { q, f, e, pf, v -> listOf(q, f, e, pf, v) },
     ) { links, title, pc, quality, t ->
-        Local(links, title, pc, quality, t[0] as Int, t[1] as String?, t[2] as Boolean, t[3] as String?)
+        Local(links, title, pc, quality, t[0] as Int, t[1] as String?, t[2] as Boolean, t[3] as String?, t[4] as BrowserVisit?)
     }
 
     private data class Extras(
@@ -249,7 +252,7 @@ class AddViewModel(
                 transient.update { it.copy(analysis = AnalysisUi.Loading) }
                 if (target.pcId == PHONE_ID) {
                     val ui = try {
-                        val a = phone?.video?.analyze(target.url) ?: return@collectLatest
+                        val a = phone?.video?.analyze(target.url, visit?.pageUrl) ?: return@collectLatest
                         AnalysisUi.Ready(
                             a.title, a.qualities.associate { it.wire to it.sizeBytes }, a.playlistCount.takeIf { a.isPlaylist },
                             formats = FormatMapping.fromVideo(a.formats), subtitles = a.subtitles,
@@ -298,9 +301,10 @@ class AddViewModel(
     }
 
     /** Set the shared links once; a restored instance keeps its own. */
-    fun init(links: List<String>, sourceTitle: String?, torrentFileUri: String? = null) {
+    fun init(links: List<String>, sourceTitle: String?, torrentFileUri: String? = null, visit: BrowserVisit? = null) {
         if (!handle.get<ArrayList<String>>(LINKS).isNullOrEmpty()) return
         handle[TORRENT_URI] = torrentFileUri
+        handle[VISIT] = visit
         handle[LINKS] = ArrayList(links)
         handle[TITLE] = sourceTitle
     }
@@ -346,8 +350,12 @@ class AddViewModel(
     fun selectQueue(id: Int?) { handle[QUEUE] = id ?: -1 }
     fun selectFolder(id: String?) { handle[FOLDER] = id }
     fun toggleLinks() { handle[EXPANDED] = !(handle.get<Boolean>(EXPANDED) ?: false) }
+    /** Set when the sheet was opened from GrabLine's browser. */
+    private val visit: BrowserVisit? get() = handle.get<BrowserVisit?>(VISIT)
+
     /** A web link the extension rules call a page: the server decides whether it is really a file. */
     private fun looksLikePage(link: String): Boolean {
+        if (visit?.knownFile == true) return false
         val t = link.trim()
         return (t.startsWith("http://", ignoreCase = true) || t.startsWith("https://", ignoreCase = true)) &&
             LinkKind.classify(t) == LinkKind.PAGE
@@ -356,6 +364,10 @@ class AddViewModel(
     /** The link's kind, with a probed file counted as a file. */
     private fun kindOf(link: String, probed: Map<String, Boolean>, asVideo: Set<String> = transient.value.asVideo): LinkKind {
         val kind = LinkKind.classify(link)
+        // The browser was handed a file here, whatever the address looks like.
+        if (visit?.knownFile == true && (kind == LinkKind.PAGE || kind == LinkKind.VIDEO)) return LinkKind.FILE
+        // What the browser saw playing is media, also behind an address without a file ending.
+        if (visit?.knownVideo == true && kind == LinkKind.PAGE) return LinkKind.VIDEO
         if (kind == LinkKind.PAGE && link in asVideo) return LinkKind.VIDEO
         return if (kind == LinkKind.PAGE && probed[link] == true) LinkKind.FILE else kind
     }
@@ -431,6 +443,7 @@ class AddViewModel(
             var failed = false
             val single = s.links.size == 1
             val title = if (single) (handle.get<String?>(TITLE) ?: (s.analysis as? AnalysisUi.Ready)?.title) else null
+            val from = visit
             val folderUri = s.phoneFolder.takeIf { it.startsWith("content:") }
             try {
                 val probed = transient.value.probed
@@ -452,6 +465,7 @@ class AddViewModel(
                             subtitleLang = if (video) s.subtitleLang else null,
                             clipStartSec = if (video) ClipTime.parse(s.clipStart) else null,
                             clipEndSec = if (video) ClipTime.parse(s.clipEnd) else null,
+                            pageUrl = from?.pageUrl, expectedType = from?.mimeType, asFile = from?.knownFile == true,
                         ),
                     )
                     added++
@@ -512,6 +526,8 @@ class AddViewModel(
             ?: PHONE_ID.takeIf { phoneOk && (hasTorrentFile || l.links.any { LinkKind.classify(it) == LinkKind.CLOUD }) }
             ?: rule?.takeIf { it in valid }
             ?: e.prefs.device.takeIf { it in valid }
+            // The sign-in a browser download may need works on this phone only.
+            ?: PHONE_ID.takeIf { phoneOk && l.visit != null }
             ?: e.prefs.lastPc.takeIf { it in valid }
             ?: pcs.firstOrNull()?.id
             ?: PHONE_ID.takeIf { phoneOk }
@@ -638,6 +654,7 @@ class AddViewModel(
         const val LATER = "add_later"
         const val TORRENT_URI = "add_torrent_uri"
         const val SHA = "add_sha"
+        const val VISIT = "add_visit"
 
         /** The last PC a link was sent to ("" = none yet). */
         val LAST_PC = Setting(stringPreferencesKey("add_last_pc"), "")

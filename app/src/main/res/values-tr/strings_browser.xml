@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="msg_page_instead">Site dosya yerine bir web sayfası gönderdi. GrabLine\'ın tarayıcısında açıp oradan indirin</string>
+</resources>

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="msg_page_instead">Le site a envoyé une page web au lieu du fichier. Ouvrez-le dans le navigateur de GrabLine et téléchargez-le depuis là</string>
+</resources>

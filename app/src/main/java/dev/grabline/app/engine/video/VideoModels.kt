@@ -98,7 +98,18 @@ data class VideoDownload(
     /** Keep only this part of the video (seconds); either end may be open. */
     val clipStartSec: Long? = null,
     val clipEndSec: Long? = null,
+    /** The browser page this was found on, or null. */
+    val pageUrl: String? = null,
 )
+
+/** What a video found in GrabLine's browser adds to a yt-dlp call. */
+data class VideoVisit(val referer: String? = null, val userAgent: String? = null, val cookieFile: java.io.File? = null) {
+    fun args(): List<String> = buildList {
+        referer?.let { add("--referer"); add(it) }
+        userAgent?.let { add("--user-agent"); add(it) }
+        cookieFile?.let { add("--cookies"); add(it.path) }
+    }
+}
 
 /** Whole-job progress. [total] is an estimate while yt-dlp is still choosing streams. */
 data class VideoProgress(val downloaded: Long, val total: Long?, val speedBytesPerSecond: Long, val etaSeconds: Long?)

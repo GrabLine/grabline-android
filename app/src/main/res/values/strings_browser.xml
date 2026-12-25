@@ -26,4 +26,7 @@
     <string name="howto_share_title">Share</string>
     <string name="howto_share_text">In another app, tap Share and choose GrabLine.</string>
     <string name="howto_open_browser">Open the browser</string>
+
+    <!-- Engine message -->
+    <string name="msg_page_instead">The site sent a web page instead of the file. Open it in GrabLine\'s browser and download it from there</string>
 </resources>

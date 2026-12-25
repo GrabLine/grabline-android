@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="msg_page_instead">网站发送的是网页而不是文件。请在 GrabLine 的浏览器中打开并从那里下载</string>
+</resources>

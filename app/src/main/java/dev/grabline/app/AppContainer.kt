@@ -5,6 +5,7 @@ import android.os.Build
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
+import dev.grabline.app.browser.WebViewSession
 import dev.grabline.app.data.AppDatabase
 import dev.grabline.app.data.AppSettings
 import dev.grabline.app.data.PairedPc
@@ -93,7 +94,9 @@ class AppContainer(context: Context) {
     private val appVersion = BuildConfig.VERSION_NAME
     // Downloads read slowly from some servers: 60 s read timeout for the engine (the shared client keeps 10 s).
     private val engineClient = baseClient.newBuilder().readTimeout(60, TimeUnit.SECONDS).addInterceptor(BrowserUserAgent).build()
-    val video = YoutubeDlVideoEngine(app)
+    /** The built-in browser's sign-ins, for downloads started in it on this phone. A PC never gets them. */
+    val browserSession = WebViewSession(app)
+    val video = YoutubeDlVideoEngine(app, browserSession)
     /** Saved server logins; their secrets are sealed by an Android Keystore key. */
     val cloudAccounts = CredentialStore(db.cloudAccounts(), KeystoreSecretCipher.create())
     val phone: DownloadEngine = DownloadEngine(
@@ -102,6 +105,7 @@ class AppContainer(context: Context) {
         torrents = TorrentEngine(addresses = { defaultNetworkAddresses(app) }),
         torrentFiles = { uri -> readTorrentFile(app, uri) },
         cloud = DefaultCloudBackend(cloudAccounts, RoomHostKeyStore(db.sshHostKeys()), engineClient),
+        session = browserSession,
     )
     val batteryTip = BatteryTip.create(app)
     /** Active downloads across the phone and every reachable PC, for the widget and the Quick Settings tile. */

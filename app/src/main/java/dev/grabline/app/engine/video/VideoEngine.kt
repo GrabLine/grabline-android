@@ -6,6 +6,9 @@ import android.util.Log
 import android.os.SystemClock
 import android.content.pm.ApplicationInfo
 import com.yausername.ffmpeg.FFmpeg
+import dev.grabline.app.browser.BrowserSession
+import dev.grabline.app.browser.BrowserVisitInterceptor
+import dev.grabline.app.browser.MediaFinder
 import com.yausername.youtubedl_android.YoutubeDL
 import com.yausername.youtubedl_android.YoutubeDLException
 import com.yausername.youtubedl_android.YoutubeDLRequest
@@ -32,6 +35,9 @@ interface VideoEngine {
 
     /** Title, duration, quality list with size estimates and the playlist flag. Throws [VideoException]. */
     suspend fun analyze(url: String): VideoAnalysis
+
+    /** [analyze] for a link found on the browser page [pageUrl]: a site that refuses is asked again with the browser's sign-in. */
+    suspend fun analyze(url: String, pageUrl: String?): VideoAnalysis = analyze(url)
 
     /** Downloads into [VideoDownload.dir]; returns the finished files. Cancelling the coroutine kills yt-dlp. Throws [VideoException]. */
     suspend fun download(request: VideoDownload, onProgress: (VideoProgress) -> Unit): List<File>
@@ -109,8 +115,14 @@ class YoutubeDlVideoEngine(
     private val analyzeTimeoutMs: Long = 120_000,
     /** The best video codec the phone decodes in hardware; see VideoArgs.download. */
     private val preferCodec: () -> String? = { null },
+    private val session: BrowserSession = BrowserSession.None,
+    /** Holds the cookie file while yt-dlp runs with one; emptied when the engine starts and after every run. */
+    private val cookieDir: File? = null,
 ) : VideoEngine {
-    constructor(context: Context) : this(AndroidYtDlpBackend(context), preferCodec = { DeviceCodecs.preferred })
+    constructor(context: Context, session: BrowserSession = BrowserSession.None) : this(
+        AndroidYtDlpBackend(context), preferCodec = { DeviceCodecs.preferred }, session = session,
+        cookieDir = File(context.applicationContext.noBackupFilesDir, "browser-cookies"),
+    )
 
     private val initMutex = Mutex()
     @Volatile private var started = false
@@ -122,7 +134,10 @@ class YoutubeDlVideoEngine(
         initMutex.withLock {
             if (started) return
             try {
-                withContext(io) { backend.init() }
+                withContext(io) {
+                    cookieDir?.deleteRecursively() // left behind only if the app was killed in the middle of a run
+                    backend.init()
+                }
                 started = true
             } catch (e: CancellationException) {
                 throw e
@@ -155,12 +170,46 @@ class YoutubeDlVideoEngine(
         }
     }
 
-    override suspend fun analyze(url: String): VideoAnalysis {
+    /**
+     * Runs [block] without any sign-in first. Only when the site refuses and the browser has cookies for it, runs it
+     * again with those cookies in a private file that is deleted straight after.
+     */
+    private suspend fun <T> withVisit(url: String, pageUrl: String?, block: suspend (VideoVisit) -> T): T {
+        if (pageUrl == null) return block(VideoVisit())
+        // yt-dlp sends its own headers on the sites it knows; a bare stream needs the page's.
+        val stream = MediaFinder.kindOf(url) != null
+        val plain = VideoVisit(
+            referer = if (stream) BrowserVisitInterceptor.referer(pageUrl, url) else null,
+            userAgent = if (stream) session.userAgent else null,
+        )
+        try {
+            return block(plain)
+        } catch (e: YtDlpFailed) {
+            if (VideoErrors.classify(e.output) !in SIGN_IN_MAY_HELP) throw e
+            val dir = cookieDir ?: throw e
+            val cookies = session.cookieFile(url) ?: throw e
+            val file = File(dir, "${System.nanoTime()}.txt")
+            try {
+                withContext(io) { dir.mkdirs(); file.writeText(cookies) }
+                return block(plain.copy(userAgent = session.userAgent, cookieFile = file))
+            } finally {
+                file.delete()
+            }
+        }
+    }
+
+    override suspend fun analyze(url: String): VideoAnalysis = analyze(url, null)
+
+    override suspend fun analyze(url: String, pageUrl: String?): VideoAnalysis {
         DrmGuard.refusal(url)?.let { throw VideoException(VideoFailure.DRM, it) }
         ensureReady()
         val processId = "analyze-${System.nanoTime()}"
         val json = try {
-            withTimeout(analyzeTimeoutMs) { blocking(processId) { backend.run(url.trim(), VideoArgs.analyze(url), processId, null) } }
+            withTimeout(analyzeTimeoutMs) {
+                withVisit(url.trim(), pageUrl) { visit ->
+                    blocking(processId) { backend.run(url.trim(), VideoArgs.analyze(url) + visit.args(), processId, null) }
+                }
+            }
         } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
             throw VideoException(VideoFailure.TIMEOUT, VideoText.TIMEOUT, e)
         } catch (e: YtDlpFailed) {
@@ -181,9 +230,10 @@ class YoutubeDlVideoEngine(
         request.dir.mkdirs()
         val tracker = ProgressTracker()
         try {
-            blocking(request.processId) {
-                backend.run(request.url.trim(), VideoArgs.download(request, preferCodec = preferCodec()), request.processId) { pct, eta, line ->
-                    onProgress(tracker.update(pct, eta, line))
+            withVisit(request.url.trim(), request.pageUrl) { visit ->
+                blocking(request.processId) {
+                    val args = VideoArgs.download(request, preferCodec = preferCodec()) + visit.args()
+                    backend.run(request.url.trim(), args, request.processId) { pct, eta, line -> onProgress(tracker.update(pct, eta, line)) }
                 }
             }
         } catch (e: YtDlpFailed) {
@@ -219,4 +269,9 @@ class YoutubeDlVideoEngine(
     private fun isScratch(name: String) =
         name.endsWith(".part") || name.endsWith(".ytdl") || name.endsWith(".temp") || name.endsWith(".json") ||
             Regex("""\.f[\w-]+\.\w+$""").containsMatchIn(name)
+
+    private companion object {
+        /** Sites word a missing sign-in in different ways; Instagram and X call the post missing or empty. */
+        val SIGN_IN_MAY_HELP = setOf(VideoFailure.REFUSED, VideoFailure.NOT_FOUND, VideoFailure.NO_VIDEO)
+    }
 }

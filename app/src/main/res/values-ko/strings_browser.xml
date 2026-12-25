@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="msg_page_instead">사이트가 파일 대신 웹 페이지를 보냈습니다. GrabLine 브라우저에서 열고 거기서 다운로드하세요</string>
+</resources>

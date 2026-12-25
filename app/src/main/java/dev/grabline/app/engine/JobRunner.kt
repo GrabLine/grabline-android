@@ -1,8 +1,11 @@
 package dev.grabline.app.engine
 
+import dev.grabline.app.browser.BrowserSession
+import dev.grabline.app.browser.forVisit
 import dev.grabline.app.data.PhoneJobDao
 import dev.grabline.app.data.PhoneJobRow
 import dev.grabline.app.data.PhoneSegmentRow
+import dev.grabline.app.ui.entry.LinkKind
 import java.io.IOException
 import java.io.RandomAccessFile
 import java.nio.ByteBuffer
@@ -40,6 +43,7 @@ internal class Env(
     val online: () -> Boolean = { true },
     /** How long a runner out of retries waits for Android to report the network gone. */
     val networkGraceMs: Long = 3_000,
+    val session: BrowserSession = BrowserSession.None,
     val onSpeed: (Long, Long) -> Unit,
 )
 
@@ -129,6 +133,7 @@ internal class JobRunner(private val env: Env, private val id: Long, private val
      */
     private val pushbackBudget = if (budget == Int.MAX_VALUE) Int.MAX_VALUE else maxOf(budget * 3, 6)
     private var forceSingle = false
+    private var client = env.client
     private val checkpointMutex = Mutex()
     private var state = RunState(1, null)
 
@@ -239,7 +244,7 @@ internal class JobRunner(private val env: Env, private val id: Long, private val
 
     /** Runs a call that is cancelled when the coroutine is. */
     private suspend fun <T> execute(request: Request, use: suspend (Response) -> T): T {
-        val call = env.client.newCall(request)
+        val call = client.newCall(request)
         return coroutineScope {
             val watcher = launch(env.io) {
                 try { awaitCancellation() } finally { call.cancel() }
@@ -291,6 +296,16 @@ internal class JobRunner(private val env: Env, private val id: Long, private val
         else -> false
     }
 
+    /** A sign-in or error page must not be saved under the name of the file that was asked for. */
+    private fun checkNotAPage(job: PhoneJobRow, probe: Probe) {
+        val type = probe.contentType?.substringBefore(';')?.trim()?.lowercase() ?: return
+        if (type !in PAGE_TYPES) return
+        if (probe.disposition.orEmpty().let { "attachment" in it.lowercase() || "filename" in it.lowercase() }) return
+        val expected = job.expectedType?.substringBefore(';')?.trim()?.lowercase()
+        val fileExpected = (expected != null && expected !in PAGE_TYPES) || LinkKind.classify(job.url) == LinkKind.FILE
+        if (fileExpected) throw Permanent(EngineText.PAGE_INSTEAD)
+    }
+
     /** A name taken from the link is replaced by what the server says it is (Content-Disposition, redirect, type). */
     private suspend fun nameFromServer(job: PhoneJobRow, probe: Probe) {
         val better = if (job.name == fileNameFor(null, job.url)) {
@@ -305,7 +320,9 @@ internal class JobRunner(private val env: Env, private val id: Long, private val
     private suspend fun attempt() {
         val job0 = dao.get(id) ?: return
         state = RunState(1, job0.connectionCap)
+        client = env.client.forVisit(env.session, job0.pageUrl)
         val probe = retrying { probe(job0.url) }
+        checkNotAPage(job0, probe)
         nameFromServer(job0, probe)
         val scratch = env.storage.scratchFile(id)
         var segRows = dao.segments(id)
@@ -558,5 +575,6 @@ internal class JobRunner(private val env: Env, private val id: Long, private val
     private companion object {
         /** Segment progress reaches Room at most this often. */
         const val CHECKPOINT_MS = 500L
+        val PAGE_TYPES = setOf("text/html", "application/xhtml+xml")
     }
 }

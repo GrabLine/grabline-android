@@ -2,6 +2,7 @@ package dev.grabline.app.ui.add
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.lifecycle.SavedStateHandle
+import dev.grabline.app.browser.BrowserVisit
 import dev.grabline.app.data.AppSettings
 import dev.grabline.app.data.PairedPc
 import dev.grabline.app.remote.PcRemote
@@ -174,5 +175,40 @@ class AddPhoneTest {
         assertFalse(s.notDownloadable || s.canStart)
         gate.complete(true)
         assertTrue(vm.await { !it.checking }.canStart)
+    }
+
+    // ---- opened from GrabLine's browser ----
+
+    private fun visitVm(link: String, visit: BrowserVisit, pcs: List<PairedPc> = emptyList()) =
+        AddViewModel(PcsRemote(pcs), settings, SavedStateHandle(), phone, object : LinkProbe {
+            override suspend fun isFile(url: String): Boolean = error("a file the browser was handed is not checked again")
+        }).also { it.init(listOf(link), null, null, visit) }
+
+    @Test fun aFileTheBrowserWasHandedIsAFileWhateverItsAddress() = runBlocking {
+        for (link in listOf("https://site.com/get?id=7", "https://www.reddit.com/export")) {
+            val vm = visitVm(link, BrowserVisit("https://site.com/page", knownFile = true, mimeType = "application/zip"))
+            val s = withTimeout(5_000) { vm.state.first { it.canStart } }
+            assertEquals(LinkKind.FILE, s.kind)
+            assertFalse(s.showQuality)
+            vm.startNow()
+            withTimeout(5_000) { vm.state.first { it.sent != null } }
+            val request = phone.added.last()
+            assertEquals("https://site.com/page", request.pageUrl)
+            assertEquals("application/zip", request.expectedType)
+            assertTrue(request.asFile)
+        }
+    }
+
+    @Test fun whatTheBrowserPlaysIsAVideo() = runBlocking {
+        val vm = visitVm("https://site.com/stream?id=7", BrowserVisit("https://site.com/page", knownVideo = true))
+        assertEquals(LinkKind.VIDEO, withTimeout(5_000) { vm.state.first { it.ready && it.links.isNotEmpty() } }.kind)
+    }
+
+    @Test fun browserDownloadsGoToThisPhoneUnlessADeviceWasChosen() = runBlocking {
+        val visit = BrowserVisit("https://site.com/page", knownFile = true)
+        settings.set(AddViewModel.LAST_PC, "a")
+        assertTrue(withTimeout(5_000) { visitVm(file, visit, listOf(pc("a"))).state.first { it.ready && it.pcs.isNotEmpty() } }.deviceIsPhone)
+        settings.set(AppSettings.DEFAULT_DEVICE, "a")
+        assertEquals("a", withTimeout(5_000) { visitVm(file, visit, listOf(pc("a"))).state.first { it.ready && it.pcs.isNotEmpty() } }.selectedPcId)
     }
 }

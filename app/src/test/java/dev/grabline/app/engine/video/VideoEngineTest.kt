@@ -1,5 +1,6 @@
 package dev.grabline.app.engine.video
 
+import dev.grabline.app.browser.BrowserSession
 import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -241,5 +242,80 @@ class VideoEngineTest {
         assertEquals(VideoFailure.CONNECTION, VideoErrors.classify("ERROR: [download] Got error: [Errno 7] No address associated with hostname. Giving up after 3 retries"))
         assertEquals(VideoFailure.REFUSED, VideoErrors.classify("WARNING: [kick:clip] The extractor is attempting impersonation, but no impersonate target is available."))
         assertEquals("There's no video at this link", VideoText.forFailure(VideoFailure.NO_VIDEO))
+    }
+
+    // ---- videos found in the built-in browser ----
+
+    private class CookieSession(private val file: String?) : BrowserSession {
+        var asked = 0
+        override fun cookiesFor(url: String): String? = null
+        override fun save(url: String, setCookie: String) = Unit
+        override fun cookieFile(url: String): String? { asked++; return file }
+        override val userAgent = "TheBrowser/1.0"
+    }
+
+    /** Refuses until it gets cookies, and remembers every call and what the cookie file held. */
+    private class SignInBackend(private val message: String = "ERROR: [Instagram] x: login required") : YtDlpBackend {
+        val calls = mutableListOf<List<String>>()
+        var cookies: String? = null
+        override fun init() = Unit
+        override fun version() = "1"
+        override fun run(url: String, args: List<String>, processId: String?, onProgress: ((Float, Long, String) -> Unit)?): String {
+            calls += args
+            val at = args.indexOf("--cookies")
+            if (at < 0) throw YtDlpFailed(message)
+            cookies = File(args[at + 1]).readText()
+            return """{"title":"Signed in","formats":[]}"""
+        }
+        override fun cancel(processId: String) {}
+        override fun update() = false
+    }
+
+    private val page = "https://www.instagram.com/reel/x/"
+
+    @Test fun theSignInIsUsedOnlyWhenTheSiteAsksAndItsFileIsDeleted() = runBlocking {
+        val dir = tmp.newFolder("cookies")
+        val backend = SignInBackend()
+        val session = CookieSession("jar")
+        val engine = YoutubeDlVideoEngine(backend, session = session, cookieDir = dir)
+        runCatching { engine.analyze(page, page) }
+        assertEquals("first without, then with the sign-in", listOf(false, true), backend.calls.map { "--cookies" in it })
+        assertEquals("jar", backend.cookies)
+        assertTrue("nothing left behind", dir.listFiles().isNullOrEmpty())
+
+        val open = FakeBackend(out = fixture("ytdlp-single-info.json"))
+        val unused = CookieSession("jar")
+        YoutubeDlVideoEngine(open, session = unused, cookieDir = dir).analyze(page, page)
+        assertEquals(1, open.runs)
+        assertEquals("cookies are not even read", 0, unused.asked)
+    }
+
+    @Test fun linksFromElsewhereNeverUseTheSignIn() = runBlocking {
+        val backend = SignInBackend()
+        val session = CookieSession("jar")
+        val e = runCatching { YoutubeDlVideoEngine(backend, session = session, cookieDir = tmp.root).analyze(page) }.exceptionOrNull()
+        assertEquals(VideoFailure.REFUSED, (e as VideoException).failure)
+        assertEquals(1, backend.calls.size)
+        assertEquals(0, session.asked)
+    }
+
+    @Test fun otherFailuresAndMissingCookiesAreNotRetried() = runBlocking {
+        val changed = SignInBackend("ERROR: Unable to extract uploader id")
+        runCatching { YoutubeDlVideoEngine(changed, session = CookieSession("jar"), cookieDir = tmp.root).analyze(page, page) }
+        assertEquals(1, changed.calls.size)
+        val none = SignInBackend()
+        val e = runCatching { YoutubeDlVideoEngine(none, session = CookieSession(null), cookieDir = tmp.root).analyze(page, page) }.exceptionOrNull()
+        assertEquals(VideoFailure.REFUSED, (e as VideoException).failure)
+        assertEquals(1, none.calls.size)
+    }
+
+    @Test fun aStreamFoundOnAPageSendsThatPageAsReferrer() = runBlocking {
+        val backend = FakeBackend(out = fixture("ytdlp-single-info.json"))
+        val engine = YoutubeDlVideoEngine(backend, session = CookieSession(null), cookieDir = tmp.root)
+        engine.analyze("https://cdn.com/hls/master.m3u8", "https://site.com/watch/1")
+        assertEquals("https://site.com/", backend.lastArgs[backend.lastArgs.indexOf("--referer") + 1])
+        assertEquals("TheBrowser/1.0", backend.lastArgs[backend.lastArgs.indexOf("--user-agent") + 1])
+        engine.analyze(page, page)
+        assertTrue("yt-dlp knows this site and sends its own headers", "--referer" !in backend.lastArgs && "--user-agent" !in backend.lastArgs)
     }
 }

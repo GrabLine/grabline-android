@@ -76,6 +76,7 @@ internal class VideoRunner(
             subtitleLang = job.subLang,
             clipStartSec = job.clipStartSec,
             clipEndSec = job.clipEndSec,
+            pageUrl = job.pageUrl,
         )
         val files = try {
             download(request)

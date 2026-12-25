@@ -39,6 +39,7 @@ internal object EngineMessages {
         add(EngineText.NO_RESUME, R.string.msg_no_resume)
         add(EngineText.FILE_CHANGED, R.string.msg_file_changed)
         add(EngineText.REFUSED, R.string.msg_site_refused)
+        add(EngineText.PAGE_INSTEAD, R.string.msg_page_instead)
         add(EngineText.COMPRESSED, R.string.msg_compressed)
         add(EngineText.WRONG_RANGE, R.string.msg_wrong_range)
         add(EngineText.PUSHBACK, R.string.msg_pushback)

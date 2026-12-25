@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="msg_page_instead">Сайт прислал веб-страницу вместо файла. Откройте его в браузере GrabLine и скачайте оттуда</string>
+</resources>
