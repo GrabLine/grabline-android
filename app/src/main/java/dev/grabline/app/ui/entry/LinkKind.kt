@@ -62,7 +62,12 @@ enum class LinkKind(val label: String) {
             VideoRule("vevo.com"),
         )
 
+        /** Known file endings start at once. Anything else is asked about first ([LinkProbe]), which costs time and can fail. */
         private val fileExtensions = setOf(
+            "bin", "dat", "zst", "lz4", "lzma", "cab", "jar", "xapk", "apks", "apkm", "aab", "msix", "appx", "appimage", "pkg",
+            "flatpak", "snap", "whl", "crx", "xpi", "vsix", "ova", "ovf", "vhd", "vhdx", "vdi", "vmdk", "qcow2", "mobi", "azw3",
+            "cbz", "cbr", "rtf", "odt", "ods", "odp", "srt", "vtt", "ass", "flv", "mpg", "mpeg", "3gp", "wma", "aiff", "heic",
+            "avif", "tif", "tiff", "psd", "woff", "woff2", "gguf", "safetensors",
             "zip", "rar", "7z", "tar", "gz", "tgz", "bz2", "xz", "iso", "img", "dmg", "exe", "msi",
             "apk", "deb", "rpm", "pdf", "epub", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "txt",
             "csv", "mp3", "m4a", "flac", "wav", "ogg", "opus", "aac", "mp4", "mkv", "avi", "mov",

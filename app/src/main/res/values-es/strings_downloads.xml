@@ -4,7 +4,7 @@
     <string name="chip_all">Todo</string>
     <string name="chip_phone">Teléfono</string>
     <string name="chip_active">Activas</string>
-    <string name="chip_done">Hecho</string>
+    <string name="chip_done">Completadas</string>
     <string name="chip_failed">Fallidas</string>
     <string name="filters_description">Filtrar descargas</string>
     <string name="status_queued">En cola</string>
@@ -13,7 +13,7 @@
     <string name="status_waiting_network">Esperando la red</string>
     <string name="status_waiting_wifi">Esperando el Wi-Fi</string>
     <string name="status_waiting_charging">Esperando la carga</string>
-    <string name="status_done">Hecho</string>
+    <string name="status_done">Completada</string>
     <string name="status_failed">Fallida: %1$s</string>
     <string name="status_failed_plain">Fallidas</string>
     <string name="status_cancelled">Cancelado</string>
@@ -26,7 +26,6 @@
     <string name="bytes_counted">%1$s descargados</string>
     <string name="size_of">%1$s de %2$s</string>
     <string name="size_unknown">Tamaño desconocido</string>
-    <string name="downloads_empty">Comparte un enlace con GrabLine o toca +</string>
     <string name="downloads_no_match">Ninguna descarga coincide con estos filtros</string>
     <string name="downloads_clear_filters">Mostrar todo</string>
     <string name="outbox_waiting">Se enviará cuando tu PC vuelva</string>

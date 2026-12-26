@@ -79,6 +79,8 @@ class DownloadEngine(
     private val torrentFiles: (suspend (uri: String) -> ByteArray?)? = null,
     /** Runs jobs of kind "cloud" (ftp, ftps, sftp, scp, s3, webdav); null where there is none. */
     private val cloud: CloudBackend? = null,
+    /** The browser's cookies, for downloads started from a page in it. */
+    session: dev.grabline.app.browser.BrowserSession = dev.grabline.app.browser.BrowserSession.None,
 ) : PhoneEngine {
     private val constraints = MutableStateFlow(EngineConstraints())
     private val speeds = MutableStateFlow<Map<Long, Long>>(emptyMap())
@@ -90,7 +92,7 @@ class DownloadEngine(
     private val addMutex = Mutex()
     private val runMutex = Mutex()
     private val evalMutex = Mutex()
-    private val env = Env(dao, client, storage, bucket, clock, ioDispatcher, minSegmentBytes, backoffBaseMs, random, online = { constraints.value.connected }, networkGraceMs = networkGraceMs) { id, bps ->
+    private val env = Env(dao, client, storage, bucket, clock, ioDispatcher, minSegmentBytes, backoffBaseMs, random, online = { constraints.value.connected }, networkGraceMs = networkGraceMs, session = session) { id, bps ->
         speeds.update { if (bps <= 0) it - id else it + (id to bps) }
     }
 
@@ -227,7 +229,10 @@ class DownloadEngine(
         if (CloudSchemes.isCloud(request.url)) return addCloud(request)
         val id = addMutex.withLock {
             val now = clock()
-            val route = if (request.torrentFileUri != null) LinkRoute.TORRENT_FILE else TorrentRouting.route(request.url)
+            val route = if (request.torrentFileUri != null) LinkRoute.TORRENT_FILE
+                // The browser was promised a torrent at an address that does not say so.
+                else if (request.expectedType?.contains("bittorrent", ignoreCase = true) == true && request.url.toHttpUrlOrNull() != null) LinkRoute.TORRENT_URL
+                else TorrentRouting.route(request.url)
             if (route == LinkRoute.MAGNET || route == LinkRoute.TORRENT_URL || route == LinkRoute.TORRENT_FILE) {
                 return@withLock addTorrent(request, route, now)
             }
@@ -240,7 +245,7 @@ class DownloadEngine(
                 )
             }
             val url = request.url.trim()
-            val isVideo = video != null && (request.quality != null || LinkKind.classify(url) == LinkKind.VIDEO)
+            val isVideo = video != null && !request.asFile && (request.quality != null || LinkKind.classify(url) == LinkKind.VIDEO)
             if (isVideo) {
                 // DRM services are refused up front, with no job to retry.
                 val refusal = DrmGuard.refusal(url)
@@ -251,7 +256,7 @@ class DownloadEngine(
                         quality = request.quality ?: "best", kind = PhoneJobRow.KIND_VIDEO, createdAt = now,
                         startAt = request.startAt, notice = scheduledNotice(request.startAt, now), expectedSha256 = request.sha256,
                         formatSpec = request.formatSpec, subLang = request.subtitleLang,
-                        clipStartSec = request.clipStartSec, clipEndSec = request.clipEndSec,
+                        clipStartSec = request.clipStartSec, clipEndSec = request.clipEndSec, pageUrl = request.pageUrl,
                     ),
                 )
             }
@@ -263,6 +268,7 @@ class DownloadEngine(
                     url = url, name = uniqueName(fileNameFor(request.title, url), taken), folderUri = request.folderUri,
                     status = S_QUEUED, quality = request.quality, createdAt = now,
                     startAt = request.startAt, notice = scheduledNotice(request.startAt, now), expectedSha256 = request.sha256,
+                    pageUrl = request.pageUrl, expectedType = request.expectedType,
                 ),
             )
         }
@@ -350,7 +356,7 @@ class DownloadEngine(
             PhoneJobRow(
                 url = url, name = name, folderUri = request.folderUri,
                 status = if (failure != null) PhoneJobStatus.FAILED.name else S_QUEUED, error = failure, kind = PhoneJobRow.KIND_TORRENT,
-                createdAt = now, startAt = request.startAt, notice = scheduledNotice(request.startAt, now),
+                createdAt = now, startAt = request.startAt, notice = scheduledNotice(request.startAt, now), pageUrl = request.pageUrl,
             ),
         )
         if (bytes != null && failure == null) {
@@ -474,7 +480,7 @@ class DownloadEngine(
             etaSeconds = if (speed > 0 && remaining != null) (remaining / speed).coerceAtLeast(0) else null,
             connections = r.connections, notice = r.notice, error = r.error, fileUri = r.fileUri,
             createdAt = r.createdAt, finishedAt = r.finishedAt, isVideo = r.kind == PhoneJobRow.KIND_VIDEO, isTransfer = r.kind == PhoneJobRow.KIND_TRANSFER,
-            isCloud = r.kind == PhoneJobRow.KIND_CLOUD,
+            isCloud = r.kind == PhoneJobRow.KIND_CLOUD, pageUrl = r.pageUrl,
             startAt = r.startAt?.takeIf { r.status == S_QUEUED || r.status in WAITING_NAMES }, checksum = r.checksumState,
             torrent = if (r.kind != PhoneJobRow.KIND_TORRENT) null else {
                 val files = StoredFiles.decode(r.torrentFiles)

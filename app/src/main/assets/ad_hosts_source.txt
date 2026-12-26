@@ -1,0 +1,4 @@
+HaGeZi's DNS Blocklists (Light and Pop-Up Ads), GPL-3.0
+https://github.com/hagezi/dns-blocklists
+commit a74517bde889cd0bb45ccdd251e4c9514aa87f26
+143800 hosts

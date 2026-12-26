@@ -39,6 +39,7 @@ internal object EngineMessages {
         add(EngineText.NO_RESUME, R.string.msg_no_resume)
         add(EngineText.FILE_CHANGED, R.string.msg_file_changed)
         add(EngineText.REFUSED, R.string.msg_site_refused)
+        add(EngineText.PAGE_INSTEAD, R.string.msg_page_instead)
         add(EngineText.COMPRESSED, R.string.msg_compressed)
         add(EngineText.WRONG_RANGE, R.string.msg_wrong_range)
         add(EngineText.PUSHBACK, R.string.msg_pushback)
@@ -68,6 +69,7 @@ internal object EngineMessages {
         add(TorrentText.NOT_A_TORRENT, R.string.msg_not_a_torrent)
         add(TorrentText.UNAVAILABLE, R.string.msg_torrents_unavailable)
         add(TorrentText.NO_PEERS_FILE, R.string.msg_torrent_not_saved)
+        add(TorrentText.ALREADY, R.string.msg_torrent_already)
 
         add(CloudText.UNAVAILABLE, R.string.msg_cloud_unavailable)
         add(CloudText.BAD_LINK, R.string.msg_cloud_bad_link)

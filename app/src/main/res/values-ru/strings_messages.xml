@@ -29,6 +29,7 @@
     <string name="msg_not_a_torrent">Это не торрент-файл, или его не удаётся прочитать</string>
     <string name="msg_torrents_unavailable">Торренты недоступны на этом телефоне</string>
     <string name="msg_torrent_not_saved">Не удалось сохранить файлы торрента. Повторите попытку</string>
+    <string name="msg_torrent_already">Этот торрент уже есть в ваших загрузках</string>
     <string name="msg_cloud_unavailable">Загрузка с серверов недоступна на этом телефоне</string>
     <string name="msg_cloud_bad_link">Это не похоже на ссылку на файл на сервере</string>
     <string name="msg_cloud_auth">Сервер отклонил вход. Проверьте имя пользователя и пароль в разделе «Настройки &gt; Серверы»</string>

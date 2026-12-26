@@ -78,6 +78,10 @@ data class PhoneJobRow(
     val seedStartedAt: Long? = null,
     /** Cloud jobs (added in schema 8): the password typed into the link, sealed by the Keystore. Never the plain text. */
     val cloudSecret: String? = null,
+    /** The browser page a download was started from (added in schema 9). Cookies are never stored. */
+    val pageUrl: String? = null,
+    /** The content type the browser was promised; null when unknown. */
+    val expectedType: String? = null,
 ) {
     companion object {
         const val KIND_FILE = "file"

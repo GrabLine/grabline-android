@@ -21,6 +21,7 @@ object SettingsTransfer {
     private val allowed: Map<String, Set<String>> = mapOf(
         AppSettings.THEME.key.name to setOf("system", "light", "dark"),
         AppSettings.COLOURS.key.name to setOf("grabline", "violet", "green", "orange", "rose", "teal", "wallpaper"),
+        AppSettings.SEARCH_ENGINE.key.name to setOf("duckduckgo", "google", "bing"),
         AppSettings.KEEP_HISTORY.key.name to setOf("forever", "30d", "7d"),
         AppSettings.VIDEO_QUALITY.key.name to setOf("ask", "best", "1080p", "720p", "audio"),
         AppSettings.AUDIO_FORMAT.key.name to setOf("mp3", "m4a", "flac"),
@@ -36,7 +37,8 @@ object SettingsTransfer {
 
     /** A content:// folder grant does not travel to another install, so it is not exported. */
     private fun exportable(setting: Setting<*>, value: Any?): Boolean =
-        !(setting.key.name == AppSettings.SAVE_FOLDER.key.name && (value as? String)?.startsWith("content:") == true)
+        // The sites someone visited stay on the phone.
+        setting.key.name != AppSettings.ADS_ALLOWED_ON.key.name && !(setting.key.name == AppSettings.SAVE_FOLDER.key.name && (value as? String)?.startsWith("content:") == true)
 
     suspend fun export(settings: AppSettings): String {
         val doc = buildJsonObject {

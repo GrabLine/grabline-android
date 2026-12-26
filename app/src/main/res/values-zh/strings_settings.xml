@@ -82,7 +82,6 @@
     <string name="colours_teal">青色</string>
     <string name="setting_language">语言</string>
     <string name="group_privacy">隐私</string>
-    <string name="setting_offer_copied">提示发送已复制的链接</string>
     <string name="setting_keep_history">保留下载历史</string>
     <string name="history_forever">无限次</string>
     <string name="history_30">30 天</string>
@@ -123,7 +122,6 @@
     <string name="lic_ofl">SIL Open Font License 1.1</string>
     <string name="welcome_title">欢迎使用 GrabLine</string>
     <string name="welcome_card1_title">就在这里下载</string>
-    <string name="welcome_card1_body">向 GrabLine 分享链接，它就会下载到这部手机。</string>
     <string name="welcome_card2_title">控制你的电脑</string>
     <string name="welcome_card2_body">配对一台电脑，即可从手机向它发送链接并查看它的下载。</string>
     <string name="welcome_card3_title">无需账户</string>

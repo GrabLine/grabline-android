@@ -83,7 +83,6 @@
     <string name="colours_teal">Petrol</string>
     <string name="setting_language">Sprache</string>
     <string name="group_privacy">Datenschutz</string>
-    <string name="setting_offer_copied">Angebot, kopierte Links zu senden</string>
     <string name="setting_keep_history">Download-Verlauf behalten</string>
     <string name="history_forever">Unbegrenzt</string>
     <string name="history_30">30 Tage</string>
@@ -125,7 +124,6 @@
     <string name="lic_ofl">SIL Open Font License 1.1</string>
     <string name="welcome_title">Willkommen bei GrabLine</string>
     <string name="welcome_card1_title">Direkt hier herunterladen</string>
-    <string name="welcome_card1_body">Teile einen Link mit GrabLine und er wird auf dieses Telefon heruntergeladen.</string>
     <string name="welcome_card2_title">Steuere deinen PC</string>
     <string name="welcome_card2_body">Koppele einen PC, um Links dorthin zu senden und seine Downloads vom Telefon aus zu verfolgen.</string>
     <string name="welcome_card3_title">Keine Konten</string>

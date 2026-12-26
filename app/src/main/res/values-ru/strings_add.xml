@@ -29,16 +29,13 @@
     <string name="add_menu_description">%1$s: %2$s. Открывает список</string>
     <string name="add_not_downloadable">Это веб-страница, а не файл</string>
     <string name="add_try_as_video">Попробовать как видео</string>
-    <string name="add_open_in_browser">Открыть в браузере</string>
     <string name="add_open_in_browser_description">Открыть эту ссылку в браузере</string>
-    <string name="add_start_now">Начать сейчас</string>
     <string name="add_start_now_description">Отправить ссылку на выбранный компьютер сейчас</string>
     <string name="add_sending">Отправка…</string>
     <string name="add_already_sent">Уже отправлено</string>
     <string name="add_send_failed">Не удалось отправить. Повторите попытку</string>
     <string name="add_sent_to">Отправлено на %1$s</string>
     <string name="add_will_send_later">Будет отправлено, когда компьютер появится в сети</string>
-    <string name="add_start_phone_description">Начать скачивание на этом телефоне сейчас</string>
     <string name="add_phone_folder">Сохранить в</string>
     <string name="add_phone_folder_change">Изменить</string>
     <string name="add_phone_folder_change_description">Папка сохранения: %1$s. Изменить папку</string>

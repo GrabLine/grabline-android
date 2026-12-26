@@ -3,13 +3,14 @@ package dev.grabline.app.ui.downloads
 import android.content.Context
 import android.os.SystemClock
 import android.text.format.DateUtils
+import android.view.View
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
+import dev.grabline.app.ui.theme.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -31,6 +33,11 @@ import dev.grabline.app.notify.AndroidAnnounceFormatter
 import dev.grabline.app.notify.ProgressAnnouncer
 import dev.grabline.app.ui.common.localizeEngineMessage
 import dev.grabline.app.ui.theme.LocalReducedMotion
+import dev.grabline.app.ui.theme.accentText
+import dev.grabline.app.ui.theme.stateDone
+import dev.grabline.app.ui.theme.stateFailed
+import dev.grabline.app.ui.theme.statePaused
+import dev.grabline.app.ui.theme.stateWaiting
 import kotlinx.coroutines.delay
 
 class AndroidStatusStrings(private val context: Context) : StatusStrings {
@@ -49,8 +56,11 @@ class AndroidStatusStrings(private val context: Context) : StatusStrings {
 }
 
 /** Same text as GrabLine on the PC writes (see [ByteText]). */
-@Suppress("UNUSED_PARAMETER")
-fun sizeText(context: Context, bytes: Long): String = ByteText.size(bytes)
+fun sizeText(context: Context, bytes: Long): String = leftToRight(context, ByteText.size(bytes))
+
+/** Keeps "45.8 MB" in its own order inside Arabic and Urdu text, where it came out as "MB 45.8". */
+private fun leftToRight(context: Context, text: String): String =
+    if (context.resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL) "\u2066$text\u2069" else text
 
 fun deviceName(context: Context, device: Device): String = when (device) {
     Device.Phone -> context.getString(R.string.badge_phone)
@@ -63,8 +73,7 @@ fun lastSeenText(context: Context, row: DownloadRow, now: Long = System.currentT
     return context.getString(R.string.last_seen, rel)
 }
 
-fun speedText(context: Context, speed: Long): String =
-    ByteText.speed(speed)
+fun speedText(context: Context, speed: Long): String = leftToRight(context, ByteText.speed(speed))
 
 fun timeLeftText(context: Context, seconds: Long): String =
     context.getString(R.string.time_left, DateUtils.formatElapsedTime(seconds))
@@ -151,12 +160,35 @@ fun RowProgress(row: DownloadRow, modifier: Modifier = Modifier) {
     val p = row.progress
     val animate = row.status == RowStatus.Downloading || row.status == RowStatus.Queued
     val reduced = LocalReducedMotion.current
-    when {
-        p != null -> LinearProgressIndicator(progress = { p }, modifier = modifier)
+    val color = if (row.status == RowStatus.Downloading) MaterialTheme.colorScheme.primaryContainer else stateColor(row.status)
+    if (p == null && animate && row.status == RowStatus.Downloading && !reduced) {
+        LinearProgressIndicator(modifier = modifier)
+    } else {
         // Reduced motion: no looping bar; the bytes counted beside it carry the progress.
-        animate && row.status == RowStatus.Downloading && !reduced -> LinearProgressIndicator(modifier = modifier)
-        else -> LinearProgressIndicator(progress = { 0f }, modifier = modifier)
+        LinearProgressIndicator(progress = { p ?: 0f }, modifier = modifier, color = color)
     }
+}
+
+/** The colour of a state's dot, word and bar. */
+@Composable
+fun stateColor(status: RowStatus): Color = with(MaterialTheme.colorScheme) {
+    when (status) {
+        RowStatus.Downloading -> accentText
+        RowStatus.Queued, RowStatus.WaitingNetwork, RowStatus.WaitingWifi, RowStatus.WaitingCharging -> stateWaiting
+        RowStatus.Done -> stateDone
+        RowStatus.Failed -> stateFailed
+        RowStatus.Paused, RowStatus.Cancelled, RowStatus.Unknown -> statePaused
+    }
+}
+
+fun kindIcon(kind: FileKind): ImageVector = when (kind) {
+    FileKind.Video -> DownloadIcons.Video
+    FileKind.Audio -> DownloadIcons.Audio
+    FileKind.Image -> DownloadIcons.Image
+    FileKind.Document -> DownloadIcons.Document
+    FileKind.Archive -> DownloadIcons.Archive
+    FileKind.Program -> DownloadIcons.Program
+    FileKind.Torrent -> DownloadIcons.Torrent
 }
 
 @Composable

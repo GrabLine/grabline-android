@@ -1,10 +1,13 @@
 package dev.grabline.app
 
+import android.app.Application
 import android.content.Context
 import android.os.Build
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
+import dev.grabline.app.browser.AdBlocker
+import dev.grabline.app.browser.WebViewSession
 import dev.grabline.app.data.AppDatabase
 import dev.grabline.app.data.AppSettings
 import dev.grabline.app.data.PairedPc
@@ -25,6 +28,7 @@ import dev.grabline.app.engine.work.DownloadScheduler
 import dev.grabline.app.engine.work.NetworkMonitor
 import dev.grabline.app.notify.PcActivityNotifier
 import dev.grabline.app.notify.PhoneJobNotifier
+import dev.grabline.app.ui.browser.BrowserController
 import dev.grabline.app.ui.common.localizeEngineMessage
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.delay
@@ -77,6 +81,7 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
+import okhttp3.Protocol
 
 /** Fallback when the PC gives no reason (PROTOCOL.md 16 `failed` default). */
 private const val DEFAULT_FAILED = "Your PC couldn't do that. Try again"
@@ -92,8 +97,11 @@ class AppContainer(context: Context) {
     private val baseClient = OkHttpClient.Builder().build()
     private val appVersion = BuildConfig.VERSION_NAME
     // Downloads read slowly from some servers: 60 s read timeout for the engine (the shared client keeps 10 s).
-    private val engineClient = baseClient.newBuilder().readTimeout(60, TimeUnit.SECONDS).addInterceptor(BrowserUserAgent).build()
-    val video = YoutubeDlVideoEngine(app)
+    // HTTP/1.1, so each part of a file has its own connection. Over HTTP/2 they would share one, and stall together.
+    private val engineClient = baseClient.newBuilder().protocols(listOf(Protocol.HTTP_1_1)).readTimeout(60, TimeUnit.SECONDS).addInterceptor(BrowserUserAgent).build()
+    /** The built-in browser's sign-ins, for downloads started in it on this phone. A PC never gets them. */
+    val browserSession = WebViewSession(app)
+    val video = YoutubeDlVideoEngine(app, browserSession)
     /** Saved server logins; their secrets are sealed by an Android Keystore key. */
     val cloudAccounts = CredentialStore(db.cloudAccounts(), KeystoreSecretCipher.create())
     val phone: DownloadEngine = DownloadEngine(
@@ -102,7 +110,12 @@ class AppContainer(context: Context) {
         torrents = TorrentEngine(addresses = { defaultNetworkAddresses(app) }),
         torrentFiles = { uri -> readTorrentFile(app, uri) },
         cloud = DefaultCloudBackend(cloudAccounts, RoomHostKeyStore(db.sshHostKeys()), engineClient),
+        session = browserSession,
     )
+    /** The built-in browser. Made when it is first needed: most of the app never touches a WebView. */
+    val browser: BrowserController by lazy {
+        BrowserController(app as Application, db.browser(), settings, browserSession, AdBlocker { AdBlocker.read { app.assets.open("ad_hosts.bin") } }, scope)
+    }
     val batteryTip = BatteryTip.create(app)
     /** Active downloads across the phone and every reachable PC, for the widget and the Quick Settings tile. */
     val activeDownloads: StateFlow<List<ActiveItem>> by lazy {

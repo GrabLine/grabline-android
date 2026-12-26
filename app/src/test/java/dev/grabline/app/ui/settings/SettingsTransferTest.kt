@@ -41,7 +41,7 @@ class SettingsTransferTest {
 
         val b = newSettings()
         val applied = SettingsTransfer.import(b, json)
-        assertEquals(AppSettings.ALL.size, applied)
+        assertEquals(AppSettings.ALL.size - 1, applied) // All but the sites where ads were allowed.
         for (s in AppSettings.ALL) {
             assertEquals(s.key.name, a.observe(s).first(), b.observe(s).first())
         }
@@ -69,6 +69,14 @@ class SettingsTransferTest {
         val b = newSettings()
         assertThrows(IllegalArgumentException::class.java) { runBlocking { SettingsTransfer.import(b, "not json") } }
         assertThrows(IllegalArgumentException::class.java) { runBlocking { SettingsTransfer.import(b, "{}") } }
+    }
+
+    @Test fun visitedSitesAreNotExported() = runBlocking {
+        val a = newSettings()
+        a.set(AppSettings.ADS_ALLOWED_ON, "private.example")
+        val json = SettingsTransfer.export(a)
+        assertEquals(false, json.contains("private.example"))
+        assertEquals(false, json.contains("ads_allowed_on"))
     }
 
     @Test fun pickedFolderGrantIsNotExported() = runBlocking {

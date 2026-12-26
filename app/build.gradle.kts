@@ -36,8 +36,8 @@ android {
         applicationId = "dev.grabline.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 8
-        versionName = "0.1.7"
+        versionCode = 9
+        versionName = "0.2.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // -Pgrabline.abi=arm64-v8a builds a debug APK for one ABI only (smaller to install on a test phone).
         val onlyAbi = providers.gradleProperty("grabline.abi").orNull
@@ -118,6 +118,7 @@ dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
+    implementation(libs.androidx.webkit)
     implementation(libs.androidx.lifecycle.process)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)

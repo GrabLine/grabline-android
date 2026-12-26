@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="stats_title">Statistics</string>
+    <string name="stats_today">Today</string>
+    <string name="stats_week">This week</string>
+    <string name="stats_month">This month</string>
+    <string name="stats_files">Files</string>
+    <string name="stats_downloaded">Downloaded</string>
+    <string name="search_downloads">Search downloads</string>
+    <string name="files_video">Video</string>
+    <string name="files_audio">Audio</string>
+    <string name="files_images">Images</string>
+    <string name="files_documents">Documents</string>
+    <string name="files_archives">Archives</string>
+    <string name="files_programs">Programs</string>
+    <string name="files_torrents">Torrents</string>
+    <string name="search_close">Close search</string>
+    <string name="downloads_total_speed">Total speed %1$s</string>
+    <string name="stats_summary">What this phone has downloaded</string>
+    <string name="stats_note">Counts the finished downloads still in your list on this phone.</string>
+    <string name="stats_none">Nothing has finished yet. Your first download will show here.</string>
+    <string name="stats_all">All in the list</string>
+    <string name="stats_kinds">By kind of file</string>
+</resources>

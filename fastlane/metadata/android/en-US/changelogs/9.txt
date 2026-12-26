@@ -1,0 +1,7 @@
+New: a browser inside GrabLine. Open a page and tap Download on the video or file.
+- Videos are analysed and start much faster, YouTube most of all.
+- Files behind a sign-in download on this phone, without sharing your sign-in with a PC.
+- Paste or type a link at the top of Downloads.
+- Simpler Add sheet: one Download button, the rest under More options.
+- New look, same as the PC app, with search, Pause all and statistics.
+- More links are recognised as files at once.

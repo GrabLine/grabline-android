@@ -29,6 +29,7 @@
     <string name="msg_not_a_torrent">トレントファイルではないか、読み込めません</string>
     <string name="msg_torrents_unavailable">このスマートフォンではトレントを利用できません</string>
     <string name="msg_torrent_not_saved">トレントのファイルを保存できませんでした。もう一度お試しください</string>
+    <string name="msg_torrent_already">このトレントはすでにダウンロードにあります</string>
     <string name="msg_cloud_unavailable">このスマートフォンではサーバーからのダウンロードを利用できません</string>
     <string name="msg_cloud_bad_link">サーバー上のファイルへのリンクではないようです</string>
     <string name="msg_cloud_auth">サーバーがログインを拒否しました。「設定 &gt; サーバー」でユーザー名とパスワードを確認してください</string>

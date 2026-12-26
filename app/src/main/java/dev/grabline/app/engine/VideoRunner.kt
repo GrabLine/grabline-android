@@ -1,5 +1,7 @@
 package dev.grabline.app.engine
 
+import dev.grabline.app.browser.MediaFinder
+import dev.grabline.app.browser.MediaKind
 import dev.grabline.app.engine.video.VideoDownload
 import dev.grabline.app.engine.video.VideoEngine
 import dev.grabline.app.engine.video.VideoException
@@ -76,6 +78,7 @@ internal class VideoRunner(
             subtitleLang = job.subLang,
             clipStartSec = job.clipStartSec,
             clipEndSec = job.clipEndSec,
+            pageUrl = job.pageUrl,
         )
         val files = try {
             download(request)
@@ -87,7 +90,11 @@ internal class VideoRunner(
             }
             throw e
         }
-        publish(files, job.folderUri)
+        // A bare stream has no title of its own, only "master" or "index": the page it was found on names it.
+        val pageTitle = job.name.takeIf {
+            job.pageUrl != null && files.size == 1 && MediaFinder.kindOf(job.url) == MediaKind.STREAM && it != fileNameFor(null, job.url)
+        }
+        publish(files, job.folderUri, pageTitle)
         // Rule 9 is satisfied by FFmpeg/yt-dlp finishing the file before it leaves its .part name; the copy is size-checked by storage.
         env.storage.deleteScratch(id)
     }
@@ -96,7 +103,9 @@ internal class VideoRunner(
     private suspend fun download(request: VideoDownload): List<File> = coroutineScope {
         val updates = Channel<VideoProgress>(Channel.CONFLATED)
         val saver = launch {
+            var named = false
             for (p in updates) {
+                if (!named) { nameFromTitle(request); named = true }
                 dao.saveVideoProgress(id, p.downloaded, p.total)
                 env.onSpeed(id, p.speedBytesPerSecond)
                 delay(CHECKPOINT_MS)
@@ -110,13 +119,21 @@ internal class VideoRunner(
         }
     }
 
-    private suspend fun publish(files: List<File>, folderUri: String?) {
+    /** Download pressed before the analysis was done: the row was named after the link ("watch"). Give it the title. */
+    private suspend fun nameFromTitle(request: VideoDownload) {
+        val placeholder = fileNameFor(null, request.url)
+        if (dao.get(id)?.name != placeholder) return
+        video.titleOf(request.url, request.pageUrl)?.takeIf { it.isNotBlank() }?.let { dao.rename(id, fileNameFor(it, request.url)) }
+    }
+
+    private suspend fun publish(files: List<File>, folderUri: String?, title: String? = null) {
         val taken = env.storage.existingNames(folderUri).toMutableSet()
         var first: String? = null
         var firstSize = 0L
         var checksum: String? = null
         for (file in files) {
-            val name = uniqueName(fileNameFor(file.name, file.name), taken)
+            val wanted = title?.let { "$it.${file.extension}" } ?: file.name
+            val name = uniqueName(fileNameFor(wanted, file.name), taken)
             taken += name
             val uri = env.storage.publish(folderUri, name, file)
             if (first == null) {

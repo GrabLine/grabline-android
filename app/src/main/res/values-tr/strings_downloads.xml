@@ -4,7 +4,7 @@
     <string name="chip_all">Tümü</string>
     <string name="chip_phone">Telefon</string>
     <string name="chip_active">Etkin</string>
-    <string name="chip_done">Bitti</string>
+    <string name="chip_done">Tamamlandı</string>
     <string name="chip_failed">Başarısız</string>
     <string name="filters_description">İndirmeleri süz</string>
     <string name="status_queued">Kuyrukta</string>
@@ -13,7 +13,7 @@
     <string name="status_waiting_network">Ağ bekleniyor</string>
     <string name="status_waiting_wifi">Wi-Fi bekleniyor</string>
     <string name="status_waiting_charging">Şarj bekleniyor</string>
-    <string name="status_done">Bitti</string>
+    <string name="status_done">Tamamlandı</string>
     <string name="status_failed">Başarısız: %1$s</string>
     <string name="status_failed_plain">Başarısız</string>
     <string name="status_cancelled">İptal edildi</string>
@@ -26,7 +26,6 @@
     <string name="bytes_counted">%1$s indirildi</string>
     <string name="size_of">%1$s / %2$s</string>
     <string name="size_unknown">Boyut bilinmiyor</string>
-    <string name="downloads_empty">GrabLine\'a bir bağlantı paylaş veya + simgesine dokun</string>
     <string name="downloads_no_match">Bu filtrelerle eşleşen indirme yok</string>
     <string name="downloads_clear_filters">Tümünü göster</string>
     <string name="outbox_waiting">Bilgisayarın geri geldiğinde gönderilecek</string>

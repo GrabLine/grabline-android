@@ -1,10 +1,12 @@
 package dev.grabline.app.ui.downloads
 
 import dev.grabline.app.data.PcJobWithPc
+import dev.grabline.app.engine.EngineText
 import dev.grabline.app.engine.PhoneJob
 import dev.grabline.app.engine.PhoneJobStatus
 import dev.grabline.app.remote.connection.PcLinkState
 import dev.grabline.app.remote.protocol.JobStatus
+import dev.grabline.app.ui.entry.LinkKind
 
 /** Where a download runs. Phone rows arrive in Phase 2. */
 sealed interface Device {
@@ -55,6 +57,8 @@ data class DownloadRow(
     val torrent: dev.grabline.app.engine.TorrentDetails? = null,
     /** When the download was added (ms since 1970); the All list is newest first across devices. */
     val createdAtMs: Long = 0,
+    /** Phone rows the site turned away: the page to open in GrabLine's browser instead. */
+    val browserUrl: String? = null,
 ) {
     val isPhone: Boolean get() = device is Device.Phone
     val waiting: Boolean
@@ -129,12 +133,14 @@ fun phoneRow(j: PhoneJob) = DownloadRow(
     speed = j.speed,
     etaSeconds = j.etaSeconds,
     error = j.error,
-    notice = j.notice?.takeIf { it.isNotBlank() },
+    // How a file could be fetched no longer matters once it is here.
+    notice = j.notice?.takeIf { it.isNotBlank() && !(j.status == PhoneJobStatus.COMPLETED && it == EngineText.NO_RESUME) },
     connections = j.connections,
     fileUri = j.fileUri,
     isTransfer = j.isTransfer,
     torrent = j.torrent,
     createdAtMs = j.createdAt,
+    browserUrl = if (j.needsBrowser) j.pageUrl ?: j.url else null,
 )
 
 fun statusOf(wire: String): RowStatus = when (JobStatus.fromWire(wire)) {
@@ -210,6 +216,36 @@ fun DownloadRow.matches(devices: Set<DeviceFilter>, states: Set<StateFilter>): B
     }
     return deviceOk && (states.isEmpty() || states.any { it.matches(status) })
 }
+
+/** The words typed into the search box, against the name and the address. */
+fun DownloadRow.matchesText(query: String): Boolean {
+    val q = query.trim()
+    return q.isEmpty() || name.contains(q, ignoreCase = true) || url.contains(q, ignoreCase = true)
+}
+
+/** What a file is, from its name: the same groups as the desktop app (type_icon_name in app/ui/icons.py). */
+enum class FileKind {
+    Video, Audio, Image, Document, Archive, Program, Torrent;
+
+    companion object {
+        private val byExtension = mapOf(
+            Video to "mp4 mkv webm mov avi m4v 3gp ts", Audio to "mp3 m4a flac wav ogg opus m4b aac",
+            Image to "jpg jpeg png gif webp heic svg bmp", Archive to "zip rar 7z tar gz xz bz2 zst",
+            Program to "exe msi dmg deb appimage iso apk apks xapk", Torrent to "torrent",
+        ).flatMap { (kind, all) -> all.split(' ').map { it to kind } }.toMap()
+
+        fun of(name: String): FileKind =
+            if (name.startsWith("magnet:")) Torrent else byExtension[name.substringAfterLast('.', "").lowercase()] ?: Document
+    }
+}
+
+val DownloadRow.kind: FileKind
+    get() {
+        if (torrent != null) return FileKind.Torrent
+        val byName = FileKind.of(name)
+        // A video keeps its title, without an ending, until it is finished.
+        return if (byName == FileKind.Document && LinkKind.classify(url) == LinkKind.VIDEO) FileKind.Video else byName
+    }
 
 /** Plain-words status; the Android version reads strings_downloads.xml. */
 interface StatusStrings {

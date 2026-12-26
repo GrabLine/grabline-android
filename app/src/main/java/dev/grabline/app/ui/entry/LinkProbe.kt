@@ -8,7 +8,7 @@ import okhttp3.Request
 
 /**
  * Asks the server whether a link that looks like a web page is really a file.
- * Real download links often have no extension or an unknown one (`/get/12345`, `tool.bin`).
+ * Real download links often have no extension or an unknown one (`/get/12345`, `tool.v2`).
  */
 fun interface LinkProbe {
     /** True when the server serves a file at [url]; false for a page or when the server can't be reached. */

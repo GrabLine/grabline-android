@@ -51,7 +51,7 @@ class Migration78Test {
         val path = ctx.getDatabasePath(name).apply { parentFile?.mkdirs() }
         createVersion7(path)
 
-        val db = Room.databaseBuilder(ctx, AppDatabase::class.java, name).addMigrations(MIGRATION_7_8).allowMainThreadQueries().build()
+        val db = Room.databaseBuilder(ctx, AppDatabase::class.java, name).addMigrations(MIGRATION_7_8, MIGRATION_8_9).allowMainThreadQueries().build()
         try {
             val old = db.phoneJobs().all().single()
             assertEquals("a.zip", old.name)

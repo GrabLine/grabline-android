@@ -82,7 +82,6 @@
     <string name="colours_teal">ティール</string>
     <string name="setting_language">言語</string>
     <string name="group_privacy">プライバシー</string>
-    <string name="setting_offer_copied">コピーしたリンクの送信を提案</string>
     <string name="setting_keep_history">ダウンロード履歴を保存</string>
     <string name="history_forever">無制限</string>
     <string name="history_30">30日</string>
@@ -123,7 +122,6 @@
     <string name="lic_ofl">SIL Open Font License 1.1</string>
     <string name="welcome_title">GrabLine へようこそ</string>
     <string name="welcome_card1_title">ここでダウンロード</string>
-    <string name="welcome_card1_body">GrabLine にリンクを共有すると、このスマートフォンにダウンロードされます。</string>
     <string name="welcome_card2_title">PCを操作</string>
     <string name="welcome_card2_body">PCをペアリングすると、リンクを送ったり、スマートフォンからダウンロードを確認したりできます。</string>
     <string name="welcome_card3_title">アカウント不要</string>

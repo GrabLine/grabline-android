@@ -4,7 +4,7 @@
     <string name="chip_all">سب </string>
     <string name="chip_phone">فون</string>
     <string name="chip_active">فعال</string>
-    <string name="chip_done">ہو گیا</string>
+    <string name="chip_done">مکمل</string>
     <string name="chip_failed">ناکام</string>
     <string name="filters_description">ڈاؤن لوڈ فلٹر کریں</string>
     <string name="status_queued">قطار لگائی گئی</string>
@@ -13,7 +13,7 @@
     <string name="status_waiting_network">نیٹ ورک کا انتظار</string>
     <string name="status_waiting_wifi">وائی فائی کا انتظار</string>
     <string name="status_waiting_charging">چارجنگ کا انتظار</string>
-    <string name="status_done">ہو گیا</string>
+    <string name="status_done">مکمل</string>
     <string name="status_failed">ناکام: %1$s</string>
     <string name="status_failed_plain">ناکام</string>
     <string name="status_cancelled">منسوخ</string>
@@ -26,7 +26,6 @@
     <string name="bytes_counted">%1$s ڈاؤن لوڈ ہوا</string>
     <string name="size_of">%2$s میں سے %1$s</string>
     <string name="size_unknown">سائز نامعلوم</string>
-    <string name="downloads_empty">GrabLine کو کوئی لنک شیئر کریں، یا + دبائیں</string>
     <string name="downloads_no_match">ان فلٹرز سے کوئی ڈاؤن لوڈ میل نہیں کھاتا</string>
     <string name="downloads_clear_filters">سب دکھائیں۔</string>
     <string name="outbox_waiting">آپ کا پی سی واپس آنے پر بھیجا جائے گا</string>

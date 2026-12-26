@@ -15,6 +15,7 @@ object EngineText {
     const val NO_RESUME = "This server can't resume; it will restart if interrupted"
     const val FILE_CHANGED = "The file changed on the server, so it started again"
     const val REFUSED = "The site refused this download. Open it in your browser and try again from there"
+    const val PAGE_INSTEAD = "The site sent a web page instead of the file. Open it in GrabLine's browser and download it from there"
     const val COMPRESSED = "The server sent this file compressed, so it can't be saved safely"
     const val WRONG_RANGE = "The server sent the wrong part of the file, so the download was stopped to keep it safe"
     const val PUSHBACK = "The server keeps turning this download away. Try again later"

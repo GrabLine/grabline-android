@@ -83,7 +83,6 @@
     <string name="colours_teal">نیلگوں سبز</string>
     <string name="setting_language">زبان</string>
     <string name="group_privacy">رازداری</string>
-    <string name="setting_offer_copied">کاپی کیے گئے لنکس بھیجنے کی پیشکش کریں</string>
     <string name="setting_keep_history">ڈاؤن لوڈ کی تاریخ رکھیں</string>
     <string name="history_forever">ہمیشہ کے لئے</string>
     <string name="history_30">30 دن</string>
@@ -125,7 +124,6 @@
     <string name="lic_ofl">SIL Open Font License 1.1</string>
     <string name="welcome_title">GrabLine میں خوش آمدید</string>
     <string name="welcome_card1_title">یہیں ڈاؤن لوڈ کریں</string>
-    <string name="welcome_card1_body">GrabLine کو کوئی لنک شیئر کریں اور وہ اس فون پر ڈاؤن لوڈ ہو جائے گا۔</string>
     <string name="welcome_card2_title">اپنے پی سی کو کنٹرول کریں</string>
     <string name="welcome_card2_body">پی سی جوڑیں تاکہ اسے لنک بھیج سکیں اور اپنے فون سے اس کے ڈاؤن لوڈ دیکھ سکیں۔</string>
     <string name="welcome_card3_title">کوئی اکاؤنٹ نہیں</string>

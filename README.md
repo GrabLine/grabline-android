@@ -20,7 +20,7 @@ Free and open source. No accounts, ads or analytics.
 
 </div>
 
-Share a link to GrabLine from any app, paste it, or open a file link with it. Choose
+Find it in the built-in browser, paste a link, or share one from any app. Choose
 **this phone** or **your PC**. Phone and PC downloads appear in one list, and you can
 control both. Without a PC, it is a full download manager on its own.
 
@@ -39,6 +39,7 @@ moving files between devices, torrents and file servers), and the
 
 | Area | What you can do |
 | --- | --- |
+| Built-in browser | Open a page and tap Download on the video or file. Tabs, bookmarks, ad and pop-up blocking. Downloads can use your sign-in, on this phone only. |
 | Add a link | Use the share menu, paste, open a magnet link, or pick GrabLine in **Open with** for a link to a file. Two taps or fewer. |
 | PC remote | See the PC queue, add links, pause, resume, cancel and retry. |
 | Phone downloads | Download files directly. Resume is checked before it continues. Existing files are never overwritten. |
@@ -52,7 +53,7 @@ moving files between devices, torrents and file servers), and the
 
 There are no accounts, ads, analytics or GrabLine servers. The phone never
 listens on a port. It connects out to the PCs you paired, and to the servers
-you chose to download from. It never reads cookies or sessions from other apps.
+you chose to download from. It never reads cookies or sessions from other apps, and sign-ins in its own browser never leave the phone.
 Read the [privacy policy](PRIVACY.md).
 
 ## How pairing works

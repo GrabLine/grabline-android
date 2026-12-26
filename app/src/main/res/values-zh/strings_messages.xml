@@ -29,6 +29,7 @@
     <string name="msg_not_a_torrent">这不是种子文件，或无法读取</string>
     <string name="msg_torrents_unavailable">这部手机上无法使用种子下载</string>
     <string name="msg_torrent_not_saved">无法保存种子的文件。请重试</string>
+    <string name="msg_torrent_already">此种子已在你的下载列表中</string>
     <string name="msg_cloud_unavailable">这部手机上无法使用服务器下载</string>
     <string name="msg_cloud_bad_link">这看起来不像服务器文件的链接</string>
     <string name="msg_cloud_auth">服务器拒绝了登录。请在“设置 &gt; 服务器”中检查用户名和密码</string>

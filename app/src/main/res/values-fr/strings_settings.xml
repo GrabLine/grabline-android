@@ -84,7 +84,6 @@
     <string name="colours_teal">Sarcelle</string>
     <string name="setting_language">Langue</string>
     <string name="group_privacy">Confidentialité</string>
-    <string name="setting_offer_copied">Proposer d\'envoyer les liens copiés</string>
     <string name="setting_keep_history">Conserver l\'historique des téléchargements</string>
     <string name="history_forever">Toujours</string>
     <string name="history_30">30 jours</string>
@@ -127,7 +126,6 @@
     <string name="lic_ofl">SIL Open Font License 1.1</string>
     <string name="welcome_title">Bienvenue dans GrabLine</string>
     <string name="welcome_card1_title">Téléchargez ici</string>
-    <string name="welcome_card1_body">Partagez un lien vers GrabLine et il se télécharge sur ce téléphone.</string>
     <string name="welcome_card2_title">Contrôlez votre PC</string>
     <string name="welcome_card2_body">Associez un PC pour lui envoyer des liens et suivre ses téléchargements depuis votre téléphone.</string>
     <string name="welcome_card3_title">Aucun compte</string>

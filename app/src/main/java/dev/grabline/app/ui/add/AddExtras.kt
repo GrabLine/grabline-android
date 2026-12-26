@@ -16,7 +16,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Switch
+import dev.grabline.app.ui.theme.Switch
 import androidx.compose.material3.Text
 import dev.grabline.app.format.ByteText
 import dev.grabline.app.ui.theme.TextButton
@@ -37,6 +37,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import dev.grabline.app.R
+import dev.grabline.app.ui.common.SectionTitle
 import dev.grabline.app.engine.StartLater
 import java.util.Date
 
@@ -86,7 +87,7 @@ internal fun MoreFormats(
             Menu(stringResource(R.string.add_subtitles), current, labels) { onSelectSubtitles(items[it]) }
         }
         if (state.showClip) {
-            Text(stringResource(R.string.add_clip_title), style = MaterialTheme.typography.titleSmall)
+            SectionTitle(stringResource(R.string.add_clip_title))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ClipBox(state.clipStart, stringResource(R.string.add_clip_start), !state.clipValid, onClipStart, Modifier.weight(1f))
                 ClipBox(state.clipEnd, stringResource(R.string.add_clip_end), !state.clipValid, onClipEnd, Modifier.weight(1f))
@@ -151,7 +152,7 @@ internal fun StartLaterRow(startAt: Long?, onStartLater: (Long?) -> Unit) {
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.add_start_later), style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.add_start_later), style = MaterialTheme.typography.bodyLarge)
             timeText?.let { Text(stringResource(R.string.add_start_later_at, it), style = MaterialTheme.typography.bodyMedium) }
         }
         if (startAt != null) {

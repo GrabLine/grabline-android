@@ -98,7 +98,18 @@ data class VideoDownload(
     /** Keep only this part of the video (seconds); either end may be open. */
     val clipStartSec: Long? = null,
     val clipEndSec: Long? = null,
+    /** The browser page this was found on, or null. */
+    val pageUrl: String? = null,
 )
+
+/** What a video found in GrabLine's browser adds to a yt-dlp call. */
+data class VideoVisit(val referer: String? = null, val userAgent: String? = null, val cookieFile: java.io.File? = null) {
+    fun args(): List<String> = buildList {
+        referer?.let { add("--referer"); add(it) }
+        userAgent?.let { add("--user-agent"); add(it) }
+        cookieFile?.let { add("--cookies"); add(it.path) }
+    }
+}
 
 /** Whole-job progress. [total] is an estimate while yt-dlp is still choosing streams. */
 data class VideoProgress(val downloaded: Long, val total: Long?, val speedBytesPerSecond: Long, val etaSeconds: Long?)
@@ -219,6 +230,17 @@ object VideoErrors {
 
 /** yt-dlp arguments, kept pure so they can be unit tested. */
 object VideoArgs {
+    /** YouTube without its JavaScript puzzle, and without stream lists that repeat the same formats. */
+    val QUICK_YOUTUBE = listOf("--no-js-runtimes", "--extractor-args", "youtube:skip=hls,dash")
+
+    /** Reconnect after 4 silent seconds (yt-dlp tries three times): some connections freeze for ten while a new one answers at once. */
+    val IMPATIENT = listOf("--socket-timeout", "4")
+
+    fun isYouTube(url: String): Boolean {
+        val host = runCatching { URI(url.trim()).host }.getOrNull()?.lowercase(Locale.ROOT) ?: return false
+        return host == "youtu.be" || listOf("youtube.com", "youtube-nocookie.com").any { host == it || host.endsWith(".$it") }
+    }
+
     /** watch?v=ID&list=... is one video the user picked, not the whole playlist. */
     fun singleVideoOfPlaylist(url: String): Boolean {
         val q = runCatching { URI(url.trim()).rawQuery }.getOrNull().orEmpty()
@@ -326,6 +348,13 @@ object AnalysisParser {
         return v == null || v == "none"
     }
     private fun JsonObject.size(): Long? = (num("filesize") ?: num("filesize_approx"))?.takeIf { it > 0 }?.toLong()
+
+    /** False when a video came back with combined low-quality files only, with no separate picture and sound. */
+    fun fullQuality(text: String): Boolean {
+        val root = runCatching { json.parseToJsonElement(text).jsonObject }.getOrNull() ?: return true
+        val formats = root["formats"] as? JsonArray ?: return true
+        return formats.any { f -> f is JsonObject && !f.isNone("vcodec") && f.str("vcodec") != "images" && f.isNone("acodec") }
+    }
 
     fun parse(text: String): VideoAnalysis {
         val root = json.parseToJsonElement(text).jsonObject

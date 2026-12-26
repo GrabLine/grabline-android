@@ -61,6 +61,46 @@ class DownloadsViewModelTest {
         assertEquals(listOf("Desk PC", "Laptop"), vm.state.value.pcChips.map { it.name })
     }
 
+    @Test fun searchCountsAndSpeed() = runTest(dispatcher) {
+        seed()
+        val vm = vm()
+        val all = vm.state.value
+        assertEquals(mapOf(StateFilter.Active to 2, StateFilter.Done to 1, StateFilter.Failed to 1), all.counts)
+        assertEquals(5L, all.totalSpeed)
+        // The numbers say what a tap on the chip would show, so they follow the device chips.
+        vm.toggleDevice(DeviceFilter.Pc("pc2")); runCurrent()
+        assertEquals(mapOf(StateFilter.Active to 1, StateFilter.Done to 0, StateFilter.Failed to 1), vm.state.value.counts)
+        assertEquals(5L, vm.state.value.totalSpeed)
+        vm.clearFilters(); runCurrent()
+        vm.search(all.rows.first { it.jobId == 2L }.name.uppercase()); runCurrent()
+        assertEquals(listOf(2L), vm.state.value.rows.map { it.jobId })
+        vm.clearFilters(); runCurrent()
+        assertEquals("", vm.state.value.query)
+        assertEquals(4, vm.state.value.rows.size)
+    }
+
+    @Test fun pauseAllThenResumeAllWorksOnTheRowsShown() = runTest(dispatcher) {
+        seed()
+        val vm = vm()
+        assertEquals(RowAction.Pause, vm.state.value.allAction)
+        vm.toggleDevice(DeviceFilter.Pc("pc2")); runCurrent()
+        assertEquals(RowAction.Resume, vm.state.value.allAction)
+        vm.toggleState(StateFilter.Failed); runCurrent()
+        assertEquals(null, vm.state.value.allAction)
+    }
+
+    @Test fun kindOfFileFromItsName() {
+        assertEquals(FileKind.Video, FileKind.of("My film.MP4"))
+        assertEquals(FileKind.Archive, FileKind.of("a.tar.gz"))
+        assertEquals(FileKind.Program, FileKind.of("app.apk"))
+        assertEquals(FileKind.Torrent, FileKind.of("magnet:?xt=urn:btih:abc"))
+        assertEquals(FileKind.Document, FileKind.of("no extension"))
+        fun row(name: String, url: String) = DownloadRow("k", Device.Phone, 1, name, url, RowStatus.Downloading)
+        assertEquals(FileKind.Video, row("A clip: part 1. The start", "https://www.youtube.com/watch?v=x").kind)
+        assertEquals(FileKind.Audio, row("A clip.mp3", "https://www.youtube.com/watch?v=x").kind)
+        assertEquals(FileKind.Document, row("notes", "https://example.com/notes").kind)
+    }
+
     /** Found on a real phone: a new PC download sat below older phone downloads in All. */
     @Test fun allIsNewestFirstAcrossPhoneAndPcs() = runTest(dispatcher) {
         seed() // PC jobs 1-4 were added at 1-4 s (the PC sends Unix seconds)

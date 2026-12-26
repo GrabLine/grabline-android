@@ -74,13 +74,17 @@ import dev.grabline.app.ui.downloads.RowStatus
 import dev.grabline.app.ui.downloads.UNDO_MILLIS
 import dev.grabline.app.ui.downloads.actionIcon
 import dev.grabline.app.ui.downloads.actionLabel
+import dev.grabline.app.ui.downloads.kind
+import dev.grabline.app.ui.downloads.kindIcon
 import dev.grabline.app.ui.downloads.lastSeenText
 import dev.grabline.app.ui.downloads.progressSpeech
 import dev.grabline.app.ui.downloads.rememberThrottled
 import dev.grabline.app.ui.downloads.sizeText
 import dev.grabline.app.ui.downloads.speedText
+import dev.grabline.app.ui.downloads.stateColor
 import dev.grabline.app.ui.downloads.statusText
 import dev.grabline.app.ui.downloads.timeLeftText
+import dev.grabline.app.ui.common.StateText
 import dev.grabline.app.ui.theme.MonoNumbers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
@@ -96,6 +100,7 @@ fun DownloadDetailsRoute(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     phone: PhoneEngine? = null,
+    onOpenInBrowser: ((String) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val saveFolder: suspend () -> String? = remember { { (context.applicationContext as? GrabLineApp)?.container?.saveFolderUri() } }
@@ -121,6 +126,7 @@ fun DownloadDetailsRoute(
         onSequential = vm::setSequential,
         onFileSelected = vm::setFileSelected,
         onStopSeeding = vm::stopSeeding,
+        onOpenInBrowser = onOpenInBrowser,
     )
 }
 
@@ -161,6 +167,7 @@ fun DownloadDetailsScreen(
     onSequential: (Boolean) -> Unit = {},
     onFileSelected: (Int, Boolean) -> Unit = { _, _ -> },
     onStopSeeding: () -> Unit = {},
+    onOpenInBrowser: ((String) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val (host, sharedHost) = dev.grabline.app.ui.common.rememberAppSnackbar()
@@ -218,7 +225,7 @@ fun DownloadDetailsScreen(
                 DetailsBody(
                     row, state, onAction,
                     onCopyToPhone = onCopyToPhone, onDownloadHere = onDownloadHere, onSendToPc = onSendToPc,
-                    onSequential = onSequential, onFileSelected = onFileSelected, onStopSeeding = onStopSeeding,
+                    onSequential = onSequential, onFileSelected = onFileSelected, onStopSeeding = onStopSeeding, onOpenInBrowser = onOpenInBrowser,
                     onCopy = { clipboard.setText(AnnotatedString(row.url)); scope.launch { host.showSnackbar(copied) } },
                     onOpen = { if (!FileActions.open(context, row.fileUri)) scope.launch { host.showSnackbar(noApp) } },
                     onShare = { if (!FileActions.share(context, row.fileUri, row.name)) scope.launch { host.showSnackbar(noApp) } },
@@ -243,6 +250,7 @@ private fun DetailsBody(
     onSequential: (Boolean) -> Unit = {},
     onFileSelected: (Int, Boolean) -> Unit = { _, _ -> },
     onStopSeeding: () -> Unit = {},
+    onOpenInBrowser: ((String) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     var choosingPc by remember { mutableStateOf(false) }
@@ -254,15 +262,25 @@ private fun DetailsBody(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Text(row.name, style = MaterialTheme.typography.titleMedium)
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Icon(kindIcon(row.kind), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(24.dp))
+            Text(row.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+        }
         Field(stringResource(R.string.detail_status)) {
-            Text(if (state.removing) stringResource(R.string.detail_removed) else statusText(row, statuses))
+            StateText(
+                if (state.removing) stringResource(R.string.detail_removed) else statusText(row, statuses),
+                stateColor(if (state.removing) RowStatus.Cancelled else row.status),
+            )
         }
         if (row.status == RowStatus.Failed) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(stringResource(R.string.detail_failed_what_to_try), style = MaterialTheme.typography.titleSmall)
                 Text(stringResource(if (row.isPhone) R.string.detail_phone_failed_advice else R.string.detail_failed_advice))
                 if (row.isPhone && row.error == VideoText.SITE_CHANGED) UpdateEnginePrompt(onRetry = { onAction(RowAction.Retry) })
+                val page = row.browserUrl
+                if (page != null && onOpenInBrowser != null) {
+                    Button(onClick = { onOpenInBrowser(page) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.add_open_in_app)) }
+                }
             }
         }
         row.notice?.let { notice ->
@@ -272,33 +290,37 @@ private fun DetailsBody(
             Text(lastSeenText(context, row), color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(stringResource(R.string.detail_unreachable), style = MaterialTheme.typography.bodySmall)
         }
-        // One polite, throttled announcement ("45 percent, 2 minutes left"), never every tick.
-        val spoken = rememberThrottled(progressSpeech(context, row).orEmpty(), row.status)
-        val progressLabel = stringResource(R.string.detail_progress)
-        Field(
-            progressLabel,
-            Modifier.semantics(mergeDescendants = true) {
-                if (spoken.isNotEmpty()) {
-                    contentDescription = "$progressLabel, $spoken"
-                    liveRegion = LiveRegionMode.Polite
-                }
-            },
-        ) {
-            RowProgress(row, Modifier.fillMaxWidth())
-            val p = row.progress
-            if (p != null) Text(NumberFormat.getPercentInstance().format(p.toDouble()), style = MonoNumbers)
-        }
-        Field(stringResource(R.string.detail_size)) {
-            val total = row.total
-            Text(
-                when {
-                    total != null && total > 0 ->
-                        context.getString(R.string.size_of, sizeText(context, row.downloaded), sizeText(context, total))
-                    row.downloaded > 0 -> context.getString(R.string.bytes_counted, sizeText(context, row.downloaded))
-                    else -> context.getString(R.string.size_unknown)
+        // A download that stopped before its first byte has no progress and no size to show.
+        val ended = row.status == RowStatus.Failed || row.status == RowStatus.Cancelled
+        if (!ended || row.downloaded > 0) {
+            // One polite, throttled announcement ("45 percent, 2 minutes left"), never every tick.
+            val spoken = rememberThrottled(progressSpeech(context, row).orEmpty(), row.status)
+            val progressLabel = stringResource(R.string.detail_progress)
+            Field(
+                progressLabel,
+                Modifier.semantics(mergeDescendants = true) {
+                    if (spoken.isNotEmpty()) {
+                        contentDescription = "$progressLabel, $spoken"
+                        liveRegion = LiveRegionMode.Polite
+                    }
                 },
-                style = MonoNumbers,
-            )
+            ) {
+                RowProgress(row, Modifier.fillMaxWidth())
+                val p = row.progress
+                if (p != null) Text(NumberFormat.getPercentInstance().format(p.toDouble()), style = MonoNumbers)
+            }
+            Field(stringResource(R.string.detail_size)) {
+                val total = row.total
+                Text(
+                    when {
+                        total != null && total > 0 ->
+                            context.getString(R.string.size_of, sizeText(context, row.downloaded), sizeText(context, total))
+                        row.downloaded > 0 -> context.getString(R.string.bytes_counted, sizeText(context, row.downloaded))
+                        else -> context.getString(R.string.size_unknown)
+                    },
+                    style = MonoNumbers,
+                )
+            }
         }
         if (row.isPhone && row.connections > 0 && (row.status == RowStatus.Downloading || row.status == RowStatus.Queued)) {
             Field(stringResource(R.string.detail_connections)) { Text(row.connections.toString(), style = MonoNumbers) }
@@ -311,7 +333,7 @@ private fun DetailsBody(
         }
         row.torrent?.let { TorrentSection(row, it, onSequential, onFileSelected, onStopSeeding) }
         Field(stringResource(R.string.detail_source)) { SelectionContainer { Text(row.url) } }
-        Field(stringResource(R.string.detail_destination)) {
+        if (!row.isPhone || !ended) Field(stringResource(R.string.detail_destination)) {
             if (row.isPhone) Text(stringResource(R.string.detail_saved_on_phone))
             else Text(state.queueName?.let { context.getString(R.string.detail_queue_named, it) } ?: stringResource(R.string.detail_queue_default))
         }
@@ -319,7 +341,11 @@ private fun DetailsBody(
 
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val enabled = !state.removing
-            // Primary first: retry for failed rows, otherwise pause or resume.
+            // The main action first: open a finished file, retry a failed one, otherwise pause or resume.
+            if (row.isPhone && row.status == RowStatus.Done && row.fileUri != null) {
+                Button(onClick = onOpen, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.action_open_file)) }
+                OutlinedButton(onClick = onShare, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.action_share_file)) }
+            }
             row.actions.forEach { a ->
                 val primary = a == RowAction.Retry && row.status == RowStatus.Failed
                 val content: @Composable () -> Unit = {
@@ -331,10 +357,6 @@ private fun DetailsBody(
                 } else {
                     OutlinedButton(onClick = { onAction(a) }, enabled = enabled, modifier = Modifier.heightIn(min = 48.dp)) { content() }
                 }
-            }
-            if (row.isPhone && row.status == RowStatus.Done && row.fileUri != null) {
-                Button(onClick = onOpen, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.action_open_file)) }
-                OutlinedButton(onClick = onShare, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.action_share_file)) }
             }
             if (state.canCopyToPhone) {
                 Button(onClick = onCopyToPhone, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.action_copy_to_phone)) }

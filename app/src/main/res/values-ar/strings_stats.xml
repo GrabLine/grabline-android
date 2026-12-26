@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="stats_title">الإحصائيات</string>
+    <string name="stats_today">اليوم</string>
+    <string name="stats_week">هذا الأسبوع</string>
+    <string name="stats_month">هذا الشهر</string>
+    <string name="stats_files">الملفات</string>
+    <string name="stats_downloaded">تم تنزيله</string>
+    <string name="search_downloads">البحث في التنزيلات</string>
+    <string name="files_video">فيديو</string>
+    <string name="files_audio">صوت</string>
+    <string name="files_images">الصور</string>
+    <string name="files_documents">المستندات</string>
+    <string name="files_archives">الأرشيفات</string>
+    <string name="files_programs">البرامج</string>
+    <string name="files_torrents">التورنتات</string>
+    <string name="search_close">إغلاق البحث</string>
+    <string name="downloads_total_speed">السرعة الإجمالية %1$s</string>
+    <string name="stats_summary">ما نزّله هذا الهاتف</string>
+    <string name="stats_note">يحسب التنزيلات المكتملة التي ما زالت في قائمتك على هذا الهاتف.</string>
+    <string name="stats_none">لم يكتمل شيء بعد. سيظهر أول تنزيل لك هنا.</string>
+    <string name="stats_all">كل ما في القائمة</string>
+    <string name="stats_kinds">حسب نوع الملف</string>
+</resources>

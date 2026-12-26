@@ -68,6 +68,12 @@ class AppSettings(private val store: DataStore<Preferences>) {
         val OFFER_COPIED_LINKS = Setting(booleanPreferencesKey("offer_copied_links"), true)
         /** "forever", "30d", "7d". */
         val KEEP_HISTORY = Setting(stringPreferencesKey("keep_history"), "forever")
+        /** The built-in browser. "duckduckgo", "google" or "bing". */
+        val SEARCH_ENGINE = Setting(stringPreferencesKey("search_engine"), "duckduckgo")
+        val BLOCK_ADS = Setting(booleanPreferencesKey("block_ads"), true)
+        /** Sites where ads were allowed, one per line. */
+        val ADS_ALLOWED_ON = Setting(stringPreferencesKey("ads_allowed_on"), "")
+        val BROWSER_HISTORY = Setting(booleanPreferencesKey("browser_history"), true)
 
         /** Every user-facing setting, for export and import. */
         val ALL: List<Setting<*>> by lazy {
@@ -76,6 +82,7 @@ class AppSettings(private val store: DataStore<Preferences>) {
                 SPEED_LIMIT_KBPS, ONLY_WIFI, ONLY_CHARGING, AUTO_RETRY, VIDEO_QUALITY, AUDIO_FORMAT,
                 UPDATE_YTDLP, SEED_AFTER_DOWNLOAD, TORRENTS_ON_MOBILE_DATA, NOTIFY_PC_DOWNLOADS, SHARE_PHONE_JOBS,
                 THEME, COLOURS, LANGUAGE, OFFER_COPIED_LINKS, KEEP_HISTORY,
+                SEARCH_ENGINE, BLOCK_ADS, ADS_ALLOWED_ON, BROWSER_HISTORY,
             )
         }
     }

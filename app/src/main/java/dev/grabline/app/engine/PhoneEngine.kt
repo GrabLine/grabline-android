@@ -81,6 +81,12 @@ data class PhoneAddRequest(
     /** A .torrent file handed to the app (content:// URI) and its name; the engine reads and keeps its bytes. */
     val torrentFileUri: String? = null,
     val torrentFileName: String? = null,
+    /** Set when the link was found in GrabLine's browser: the page it was on. The download then goes out as that browser. */
+    val pageUrl: String? = null,
+    /** The type the browser was promised ("application/zip"); a web page arriving instead is a failure. */
+    val expectedType: String? = null,
+    /** The browser was handed a file at this address: do not take it for a video page, whatever site it is on. */
+    val asFile: Boolean = false,
 )
 
 enum class PhoneJobStatus { QUEUED, DOWNLOADING, PAUSED, WAITING_NETWORK, WAITING_WIFI, WAITING_CHARGING, COMPLETED, FAILED, CANCELLED }
@@ -114,7 +120,13 @@ data class PhoneJob(
     val checksum: String? = null,
     /** Set for torrent jobs: peers, ratio, files, sequential and seeding state. */
     val torrent: TorrentDetails? = null,
+    /** The browser page the download was started from, or null. */
+    val pageUrl: String? = null,
 ) {
+    /** The site turned the download away or sent a page: looking at it in the browser is the way forward. */
+    val needsBrowser: Boolean get() = status == PhoneJobStatus.FAILED && !isTransfer && !isCloud && torrent == null &&
+        (error == EngineText.REFUSED || error == EngineText.PAGE_INSTEAD || error == dev.grabline.app.engine.video.VideoText.REFUSED)
+
     /** Failed because the site changed: offer "Update the video engine?" (only when the setting asks). */
     val needsEngineUpdate: Boolean get() = status == PhoneJobStatus.FAILED && error == dev.grabline.app.engine.video.VideoText.SITE_CHANGED
 }

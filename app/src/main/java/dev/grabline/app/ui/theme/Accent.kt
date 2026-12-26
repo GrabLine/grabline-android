@@ -20,7 +20,7 @@ enum class Accent(
     val lightSelected: Color,
     val darkSelected: Color,
 ) {
-    Blue("grabline", R.string.colours_grabline, Color(0xFF2563EB), Color(0xFF1D4ED8), Color(0xFF86AAFF), Color(0xFFDFE8FC), Color(0xFF172846)),
+    Blue("grabline", R.string.colours_grabline, Color(0xFF2563EB), Color(0xFF1D4ED8), Color(0xFF86AAFF), Color(0xFFE4EDFD), Color(0xFF14284F)),
     Violet("violet", R.string.colours_violet, Color(0xFF7C3AED), Color(0xFF6D28D9), Color(0xFFC4B5FD), Color(0xFFEDE6FD), Color(0xFF2A1D4C)),
     Green("green", R.string.colours_green, Color(0xFF047857), Color(0xFF047857), Color(0xFF6EE7B7), Color(0xFFD5F5E8), Color(0xFF0E3328)),
     Orange("orange", R.string.colours_orange, Color(0xFFC2410C), Color(0xFF9A3412), Color(0xFFFDBA74), Color(0xFFFCE7D9), Color(0xFF3A2215)),

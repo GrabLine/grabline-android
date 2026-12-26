@@ -1,5 +1,6 @@
 package dev.grabline.app.engine.torrent
 
+import dev.grabline.app.browser.forVisit
 import dev.grabline.app.engine.Env
 import dev.grabline.app.engine.EngineConfig
 import dev.grabline.app.engine.EngineSettings
@@ -20,6 +21,7 @@ object TorrentText {
     const val NOT_A_TORRENT = "That isn't a torrent file, or it can't be read"
     const val UNAVAILABLE = "Torrents aren't available on this phone"
     const val NO_PEERS_FILE = "The torrent's files could not be saved. Try again"
+    const val ALREADY = "This torrent is already in your downloads"
 }
 
 /**
@@ -51,6 +53,8 @@ internal class TorrentRunner(
             withContext(NonCancellable) { dao.moveIf(id, listOf("DOWNLOADING"), "PAUSED", EngineText.FOLDER, null) }
         } catch (e: NotATorrent) {
             fail(TorrentText.NOT_A_TORRENT)
+        } catch (e: AlreadyHere) {
+            fail(TorrentText.ALREADY)
         } catch (e: IOException) {
             debugLog(e)
             fail(if (outOfSpace(e)) EngineText.OUT_OF_SPACE else e.message?.takeIf { it.startsWith("Needs ") } ?: EngineText.UNEXPECTED)
@@ -74,13 +78,44 @@ internal class TorrentRunner(
     }
 
     private class NotATorrent : IOException("not a torrent")
+    private class AlreadyHere : IOException("another download has this torrent")
 
-    private suspend fun source(url: String): TorrentSource {
+    /**
+     * Adds the torrent for this job alone. The library keeps one entry per torrent, so a second download of the
+     * same one would share it, and whichever ended first (finished, paused, cancelled) pulled it from under the other.
+     */
+    private suspend fun addOwned(add: suspend () -> String): String {
+        val hash = add()
+        val owner = synchronized(env.torrentOwners) { env.torrentOwners.getOrPut(hash) { id } }
+        if (owner != id) {
+            val other = dao.get(owner)
+            if (other != null && (other.status == "DOWNLOADING" || other.seeding)) throw AlreadyHere()
+            // The other job is over and its entry was left behind: start clean, in this job's own folder.
+            synchronized(env.torrentOwners) {
+                if (env.torrentOwners[hash] != owner && hash in env.torrentOwners) throw AlreadyHere()
+                env.torrentOwners[hash] = id
+                backend.remove(hash, deleteFiles = false)
+            }
+            return add()
+        }
+        return hash
+    }
+
+    /** Takes the torrent out of the session, unless another job has it by now. */
+    private fun drop(hash: String, deleteFiles: Boolean) = synchronized(env.torrentOwners) {
+        if (env.torrentOwners[hash] == id) {
+            backend.remove(hash, deleteFiles)
+            env.torrentOwners.remove(hash)
+        }
+    }
+
+    private suspend fun source(url: String, pageUrl: String?): TorrentSource {
         if (sourceFile.exists()) return TorrentSource.Metainfo(sourceFile.readBytes())
         return when (TorrentRouting.route(url)) {
             LinkRoute.MAGNET -> TorrentSource.Magnet(url.trim())
-            LinkRoute.TORRENT_URL -> {
-                val bytes = fetchTorrent(url.trim())
+            // WEB: a job that is a torrent although its address does not end that way (from the browser).
+            LinkRoute.TORRENT_URL, LinkRoute.WEB -> {
+                val bytes = fetchTorrent(url.trim(), pageUrl)
                 dir.mkdirs()
                 sourceFile.writeBytes(bytes)
                 TorrentSource.Metainfo(bytes)
@@ -89,9 +124,9 @@ internal class TorrentRunner(
         }
     }
 
-    private suspend fun fetchTorrent(url: String): ByteArray = withContext(env.io) {
+    private suspend fun fetchTorrent(url: String, pageUrl: String?): ByteArray = withContext(env.io) {
         val request = Request.Builder().url(url).header("Accept-Encoding", "identity").build()
-        env.client.newCall(request).execute().use { r ->
+        env.client.forVisit(env.session, pageUrl).newCall(request).execute().use { r ->
             if (!r.isSuccessful) throw IOException("HTTP ${r.code}")
             val body = r.body ?: throw NotATorrent()
             // Read at most one byte past the limit (readByteArray(n) would demand exactly n bytes).
@@ -107,11 +142,13 @@ internal class TorrentRunner(
     private suspend fun attempt() {
         val job = dao.get(id) ?: return
         dir.mkdirs()
-        val src = source(job.url)
-        val hash = backend.add(
-            src, data, resumeFile.takeIf { it.exists() }?.readBytes(), job.sequential,
-            if (job.torrentFiles != null) StoredFiles.wanted(job.fileMask, StoredFiles.decode(job.torrentFiles).size) else null,
-        )
+        val src = source(job.url, job.pageUrl)
+        val hash = addOwned {
+            backend.add(
+                src, data, resumeFile.takeIf { it.exists() }?.readBytes(), job.sequential,
+                if (job.torrentFiles != null) StoredFiles.wanted(job.fileMask, StoredFiles.decode(job.torrentFiles).size) else null,
+            )
+        }
         var finished = false
         try {
             var applied = Applied(job.sequential, job.fileMask)
@@ -162,7 +199,7 @@ internal class TorrentRunner(
             withContext(NonCancellable) {
                 if (!finished) {
                     saveResume(hash)
-                    backend.remove(hash, deleteFiles = false)
+                    drop(hash, deleteFiles = false)
                 }
             }
         }
@@ -173,7 +210,7 @@ internal class TorrentRunner(
             withContext(NonCancellable) { dao.startSeeding(id, env.clock()) }
         } else {
             withContext(NonCancellable) {
-                backend.remove(hash, deleteFiles = true)
+                drop(hash, deleteFiles = true)
                 env.storage.deleteScratch(id)
             }
         }
@@ -233,10 +270,12 @@ internal class TorrentRunner(
         var hash: String? = null
         var stopped = false
         try {
-            hash = backend.add(
-                source(job.url), data, resumeFile.takeIf { it.exists() }?.readBytes(), false,
-                StoredFiles.wanted(job.fileMask, StoredFiles.decode(job.torrentFiles).size).takeIf { job.torrentFiles != null },
-            )
+            hash = addOwned {
+                backend.add(
+                    source(job.url, job.pageUrl), data, resumeFile.takeIf { it.exists() }?.readBytes(), false,
+                    StoredFiles.wanted(job.fileMask, StoredFiles.decode(job.torrentFiles).size).takeIf { job.torrentFiles != null },
+                )
+            }
             var lastResume = env.clock()
             while (true) {
                 val snap = backend.snapshot(hash) ?: break
@@ -259,7 +298,7 @@ internal class TorrentRunner(
             withContext(NonCancellable) {
                 env.onSpeed(id, 0)
                 if (hash != null) {
-                    if (stopped) backend.remove(hash, deleteFiles = true) else { saveResume(hash); backend.remove(hash, deleteFiles = false) }
+                    if (stopped) drop(hash, deleteFiles = true) else { saveResume(hash); drop(hash, deleteFiles = false) }
                 }
                 if (stopped) {
                     dao.stopSeeding(id)

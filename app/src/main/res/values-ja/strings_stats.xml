@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="stats_title">統計</string>
+    <string name="stats_today">今日</string>
+    <string name="stats_week">今週</string>
+    <string name="stats_month">今月</string>
+    <string name="stats_files">ファイル数</string>
+    <string name="stats_downloaded">ダウンロード済み</string>
+    <string name="search_downloads">ダウンロードを検索</string>
+    <string name="files_video">動画</string>
+    <string name="files_audio">音声</string>
+    <string name="files_images">画像</string>
+    <string name="files_documents">ドキュメント</string>
+    <string name="files_archives">アーカイブ</string>
+    <string name="files_programs">プログラム</string>
+    <string name="files_torrents">トレント</string>
+    <string name="search_close">検索を閉じる</string>
+    <string name="downloads_total_speed">合計速度 %1$s</string>
+    <string name="stats_summary">このスマホでダウンロードした量</string>
+    <string name="stats_note">このスマホの一覧に残っている完了したダウンロードを数えます。</string>
+    <string name="stats_none">まだ完了したものはありません。最初のダウンロードがここに表示されます。</string>
+    <string name="stats_all">一覧のすべて</string>
+    <string name="stats_kinds">ファイルの種類別</string>
+</resources>

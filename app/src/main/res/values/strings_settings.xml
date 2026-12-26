@@ -91,7 +91,6 @@
     <string name="setting_language">Language</string>
 
     <string name="group_privacy">Privacy</string>
-    <string name="setting_offer_copied">Offer to send copied links</string>
     <string name="setting_keep_history">Keep download history</string>
     <string name="history_forever">Forever</string>
     <string name="history_30">30 days</string>
@@ -136,7 +135,6 @@
 
     <string name="welcome_title">Welcome to GrabLine</string>
     <string name="welcome_card1_title">Download right here</string>
-    <string name="welcome_card1_body">Share a link to GrabLine and it downloads to this phone.</string>
     <string name="welcome_card2_title">Control your PC</string>
     <string name="welcome_card2_body">Pair a PC to send links to it and watch its downloads from your phone.</string>
     <string name="welcome_card3_title">No accounts</string>

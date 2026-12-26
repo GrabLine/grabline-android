@@ -32,16 +32,19 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import dev.grabline.app.GrabLineApp
 import dev.grabline.app.R
 import dev.grabline.app.data.AppSettings
 import dev.grabline.app.data.PairedPc
 import dev.grabline.app.data.Setting
 import dev.grabline.app.ui.about.AboutScreen
 import dev.grabline.app.ui.about.LicencesScreen
+import dev.grabline.app.ui.common.HowToDownload
+import dev.grabline.app.ui.common.PageTitle
+import dev.grabline.app.ui.stats.StatisticsScreen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -53,6 +56,8 @@ private const val PAGE_RULES = "rules"
 private const val PAGE_ABOUT = "about"
 private const val PAGE_LICENCES = "licences"
 private const val PAGE_SERVERS = "servers"
+private const val PAGE_HOWTO = "howto"
+private const val PAGE_STATS = "stats"
 
 @Composable
 private fun <T> AppSettings.state(setting: Setting<T>): State<T> =
@@ -100,11 +105,18 @@ fun SettingsScreen(
         )
         PAGE_LICENCES -> LicencesScreen(onBack = { page = PAGE_ABOUT }, modifier = modifier)
         PAGE_SERVERS -> ServersScreen(onBack = { page = PAGE_MAIN }, modifier = modifier)
+        PAGE_STATS -> StatisticsScreen(onBack = { page = PAGE_MAIN }, modifier = modifier)
+        PAGE_HOWTO -> Column(modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            BackRow(stringResource(R.string.howto_title), onBack = { page = PAGE_MAIN })
+            HowToDownload(Modifier.padding(16.dp))
+        }
         else -> SettingsMain(
             settings, pcs, modifier, onPairPc, languageChange, crashLogDir,
             onRules = { page = PAGE_RULES },
             onAbout = { page = PAGE_ABOUT },
             onServers = { page = PAGE_SERVERS },
+            onHowTo = { page = PAGE_HOWTO },
+            onStats = { page = PAGE_STATS },
         )
     }
 }
@@ -120,6 +132,8 @@ private fun SettingsMain(
     onRules: () -> Unit,
     onAbout: () -> Unit,
     onServers: () -> Unit,
+    onHowTo: () -> Unit,
+    onStats: () -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -128,6 +142,8 @@ private fun SettingsMain(
     }
 
     var message by remember { mutableStateOf("") }
+    var confirmClear by remember { mutableStateOf(false) }
+    var cleared by remember { mutableStateOf(false) }
     var confirmReset by remember { mutableStateOf(false) }
 
     val exportLauncher = rememberLauncherForActivityResult(
@@ -185,6 +201,9 @@ private fun SettingsMain(
     val colours by settings.state(AppSettings.COLOURS)
     val language by settings.state(AppSettings.LANGUAGE)
     val offerCopied by settings.state(AppSettings.OFFER_COPIED_LINKS)
+    val searchEngine by settings.state(AppSettings.SEARCH_ENGINE)
+    val blockAds by settings.state(AppSettings.BLOCK_ADS)
+    val browserHistory by settings.state(AppSettings.BROWSER_HISTORY)
     val keepHistory by settings.state(AppSettings.KEEP_HISTORY)
 
     val deviceOptions = buildList {
@@ -198,11 +217,7 @@ private fun SettingsMain(
     }
 
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
-        Text(
-            stringResource(R.string.tab_settings),
-            style = MaterialTheme.typography.headlineSmall,
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp).semantics { heading() },
-        )
+        PageTitle(stringResource(R.string.tab_settings))
 
         SettingsGroup(stringResource(R.string.group_where)) {
             ChoiceRow(
@@ -249,6 +264,21 @@ private fun SettingsMain(
                     -1 to stringResource(R.string.retry_forever),
                 ),
                 autoRetry, { put(AppSettings.AUTO_RETRY, it) },
+            )
+            ActionRow(stringResource(R.string.servers_title), onServers, supporting = stringResource(R.string.servers_summary))
+        }
+
+        SettingsGroup(stringResource(R.string.tab_browser)) {
+            ChoiceRow(
+                stringResource(R.string.setting_search_engine),
+                listOf("duckduckgo" to "DuckDuckGo", "google" to "Google", "bing" to "Bing"),
+                searchEngine, { put(AppSettings.SEARCH_ENGINE, it) },
+            )
+            SwitchRow(stringResource(R.string.setting_block_ads), blockAds, { put(AppSettings.BLOCK_ADS, it) })
+            SwitchRow(stringResource(R.string.setting_browser_history), browserHistory, { put(AppSettings.BROWSER_HISTORY, it) })
+            ActionRow(
+                stringResource(R.string.setting_clear_browser), { confirmClear = true },
+                supporting = stringResource(if (cleared) R.string.setting_clear_browser_done else R.string.setting_clear_browser_what),
             )
         }
 
@@ -329,7 +359,7 @@ private fun SettingsMain(
 
         SettingsGroup(stringResource(R.string.group_privacy)) {
             SwitchRow(
-                stringResource(R.string.setting_offer_copied), offerCopied, { put(AppSettings.OFFER_COPIED_LINKS, it) },
+                stringResource(R.string.setting_offer_download), offerCopied, { put(AppSettings.OFFER_COPIED_LINKS, it) },
             )
             ChoiceRow(
                 stringResource(R.string.setting_keep_history),
@@ -393,13 +423,35 @@ private fun SettingsMain(
             ActionRow(stringResource(R.string.setting_reset), { confirmReset = true })
         }
 
-        SettingsGroup(stringResource(R.string.servers_title)) {
-            ActionRow(stringResource(R.string.servers_title), onServers, supporting = stringResource(R.string.servers_summary))
-        }
-
         SettingsGroup(stringResource(R.string.group_about)) {
+            ActionRow(stringResource(R.string.stats_title), onStats, supporting = stringResource(R.string.stats_summary))
+            ActionRow(stringResource(R.string.howto_title), onHowTo)
             ActionRow(stringResource(R.string.about_title), onAbout)
         }
+    }
+
+    if (confirmClear) {
+        AlertDialog(
+            onDismissRequest = { confirmClear = false },
+            title = { Text(stringResource(R.string.setting_clear_browser)) },
+            text = { Text(stringResource(R.string.setting_clear_browser_confirm)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmClear = false
+                        val browser = (context.applicationContext as? GrabLineApp)?.container?.browser
+                        scope.launch {
+                            browser?.clearData()
+                            cleared = true
+                        }
+                    },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) { Text(stringResource(R.string.setting_clear_button)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmClear = false }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.browser_cancel)) }
+            },
+        )
     }
 
     if (confirmReset) {

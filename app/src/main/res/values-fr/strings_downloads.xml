@@ -4,7 +4,7 @@
     <string name="chip_all">Tout</string>
     <string name="chip_phone">Téléphone</string>
     <string name="chip_active">Actifs</string>
-    <string name="chip_done">Terminé</string>
+    <string name="chip_done">Terminés</string>
     <string name="chip_failed">Échoués</string>
     <string name="filters_description">Filtrer les téléchargements</string>
     <string name="status_queued">En file</string>
@@ -26,7 +26,6 @@
     <string name="bytes_counted">%1$s téléchargés</string>
     <string name="size_of">%1$s sur %2$s</string>
     <string name="size_unknown">Taille inconnue</string>
-    <string name="downloads_empty">Partagez un lien vers GrabLine ou touchez +</string>
     <string name="downloads_no_match">Aucun téléchargement ne correspond à ces filtres</string>
     <string name="downloads_clear_filters">Tout afficher</string>
     <string name="outbox_waiting">Sera envoyé au retour de votre PC</string>

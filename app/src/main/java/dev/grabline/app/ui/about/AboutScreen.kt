@@ -22,7 +22,7 @@ import dev.grabline.app.GrabLineApp
 import dev.grabline.app.engine.video.EngineUpdateState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.LinearProgressIndicator
+import dev.grabline.app.ui.theme.LinearProgressIndicator
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -31,6 +31,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import dev.grabline.app.ui.common.Panel
 import dev.grabline.app.ui.common.localizedEngineMessage
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
@@ -57,8 +58,10 @@ fun AboutScreen(onBack: () -> Unit, onLicences: () -> Unit, modifier: Modifier =
     val context = LocalContext.current
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
         BackRow(stringResource(R.string.about_title), onBack)
-        InfoRow(stringResource(R.string.about_version), BuildConfig.VERSION_NAME, mono = true)
-        YtDlpSection()
+        Panel(Modifier.padding(horizontal = 16.dp)) {
+            InfoRow(stringResource(R.string.about_version), BuildConfig.VERSION_NAME, mono = true)
+            YtDlpSection()
+        }
         SettingsGroup(stringResource(R.string.about_links)) {
             ActionRow(stringResource(R.string.about_licences), onLicences)
             ActionRow(
@@ -137,6 +140,7 @@ fun LicencesScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         InfoRow(stringResource(R.string.lic_ytdlp), stringResource(R.string.lic_unlicense))
         InfoRow(stringResource(R.string.lic_ffmpeg), stringResource(R.string.lic_lgpl))
         InfoRow(stringResource(R.string.lic_androidx), stringResource(R.string.lic_apache))
+        InfoRow(stringResource(R.string.lic_ad_list), stringResource(R.string.lic_gpl3))
         InfoRow(stringResource(R.string.lic_plex), stringResource(R.string.lic_ofl))
         if (ofl.isNotEmpty()) {
             Text(

@@ -29,6 +29,7 @@
     <string name="msg_not_a_torrent">هذا ليس ملف تورنت، أو تعذّرت قراءته</string>
     <string name="msg_torrents_unavailable">التورنت غير متاح على هذا الهاتف</string>
     <string name="msg_torrent_not_saved">تعذّر حفظ ملفات التورنت. حاول مرة أخرى</string>
+    <string name="msg_torrent_already">هذا التورنت موجود بالفعل في تنزيلاتك</string>
     <string name="msg_cloud_unavailable">التنزيل من الخوادم غير متاح على هذا الهاتف</string>
     <string name="msg_cloud_bad_link">لا يبدو هذا رابطًا لملف على خادم</string>
     <string name="msg_cloud_auth">رفض الخادم تسجيل الدخول. تحقق من اسم المستخدم وكلمة المرور في «الإعدادات &gt; الخوادم»</string>

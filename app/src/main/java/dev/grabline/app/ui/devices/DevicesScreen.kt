@@ -24,7 +24,22 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import dev.grabline.app.ui.theme.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import dev.grabline.app.ui.common.BackTopBar
+import dev.grabline.app.ui.common.PageTitle
+import dev.grabline.app.ui.common.Panel
+import dev.grabline.app.ui.common.StateText
+import dev.grabline.app.ui.downloads.DownloadIcons
+import dev.grabline.app.ui.theme.stateDone
+import dev.grabline.app.ui.theme.stateFailed
+import dev.grabline.app.ui.theme.statePaused
+import dev.grabline.app.ui.theme.stateWaiting
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -140,44 +155,49 @@ private fun DeviceList(
 ) {
     val rows = state.rows.orEmpty()
     PullToRefreshBox(isRefreshing = state.refreshing, onRefresh = onRefresh, modifier = modifier.fillMaxSize()) {
-        if (state.rows != null && rows.isEmpty()) {
-            Column(
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    stringResource(R.string.devices_empty_title),
-                    style = MaterialTheme.typography.headlineSmall,
-                    modifier = Modifier.semantics { heading() },
-                )
-                Spacer(Modifier.height(8.dp))
-                Text(stringResource(R.string.devices_empty_body), style = MaterialTheme.typography.bodyLarge)
-                Spacer(Modifier.height(24.dp))
-                PairButton(onPair)
-                ManualButton(onManual)
-            }
-        } else {
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+        LazyColumn(
+            Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            item { PageTitle(stringResource(R.string.devices_title)) }
+            if (state.rows != null && rows.isEmpty()) {
                 item {
-                    Text(
-                        stringResource(R.string.devices_title),
-                        style = MaterialTheme.typography.headlineSmall,
-                        modifier = Modifier.padding(16.dp).semantics { heading() },
-                    )
-                }
-                items(rows, key = { it.pcId }) { row ->
-                    PcRow(row, onClick = { onOpenPc(row.pcId) })
-                    HorizontalDivider()
-                }
-                item {
-                    Column(Modifier.padding(16.dp)) {
-                        PairButton(onPair)
-                        ManualButton(onManual)
+                    Panel(Modifier.padding(horizontal = 16.dp)) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Icon(
+                                painterResource(R.drawable.ic_tab_devices), contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(32.dp),
+                            )
+                            Text(
+                                stringResource(R.string.devices_empty_title),
+                                style = MaterialTheme.typography.titleMedium,
+                                modifier = Modifier.semantics { heading() },
+                            )
+                            Text(
+                                stringResource(R.string.devices_empty_body),
+                                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            PairButtons(onPair, onManual)
+                        }
                     }
                 }
+            } else {
+                items(rows, key = { it.pcId }) { row ->
+                    PcRow(row, onClick = { onOpenPc(row.pcId) }, Modifier.padding(horizontal = 16.dp))
+                }
+                item { PairButtons(onPair, onManual, Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) }
             }
         }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PairButtons(onPair: () -> Unit, onManual: () -> Unit, modifier: Modifier = Modifier) {
+    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        PairButton(onPair)
+        ManualButton(onManual)
     }
 }
 
@@ -199,7 +219,7 @@ private fun ManualButton(onClick: () -> Unit) {
 }
 
 @Composable
-private fun PcRow(row: PcRowUi, onClick: () -> Unit) {
+private fun PcRow(row: PcRowUi, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val status = stringResource(row.status.labelRes())
     val cd = stringResource(R.string.devices_row_cd, row.name, status)
     val jobs = if (row.status.isOnline) {
@@ -207,21 +227,31 @@ private fun PcRow(row: PcRowUi, onClick: () -> Unit) {
         else stringResource(R.string.devices_no_active)
     } else null
     val version = row.version?.let { stringResource(R.string.devices_version, it) }
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = 64.dp)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp)
-            .semantics(mergeDescendants = true) { contentDescription = cd },
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        Text(row.name, style = MaterialTheme.typography.titleMedium)
-        Text(status, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        val extra = listOfNotNull(version, jobs).joinToString(" · ")
-        if (extra.isNotEmpty()) {
-            Text(extra, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Panel(modifier.clip(MaterialTheme.shapes.medium).clickable(role = Role.Button, onClick = onClick).semantics(mergeDescendants = true) { contentDescription = cd }) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Icon(DownloadIcons.Pc, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(24.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(row.name, style = MaterialTheme.typography.titleMedium)
+                StateText(status, pcStateColor(row.status))
+                val extra = listOfNotNull(version, jobs).joinToString(" · ")
+                if (extra.isNotEmpty()) {
+                    Text(extra, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
         }
+    }
+}
+
+@Composable
+internal fun pcStateColor(status: PcStatus): Color = with(MaterialTheme.colorScheme) {
+    when (status) {
+        PcStatus.Online -> stateDone
+        PcStatus.Connecting -> stateWaiting
+        PcStatus.Offline -> statePaused
+        else -> stateFailed
     }
 }
 
@@ -269,15 +299,9 @@ private fun ManualEntry(
     onBack: () -> Unit,
     modifier: Modifier,
 ) {
-    Column(
-        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Text(
-            stringResource(R.string.manual_title),
-            style = MaterialTheme.typography.headlineSmall,
-            modifier = Modifier.semantics { heading() },
-        )
+    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        BackTopBar(stringResource(R.string.manual_title), stringResource(R.string.manual_back), onBack)
+        Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(if (cameraDenied) R.string.manual_intro else R.string.manual_intro_steps), style = MaterialTheme.typography.bodyMedium)
         OutlinedTextField(
             value = form.address,
@@ -311,9 +335,7 @@ private fun ManualEntry(
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, keyboardType = KeyboardType.Ascii),
             modifier = Modifier.fillMaxWidth(),
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Button(onSubmit, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.manual_submit)) }
-            TextButton(onBack, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.manual_back)) }
+        Button(onSubmit, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.manual_submit)) }
         }
     }
 }

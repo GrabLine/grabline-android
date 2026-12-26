@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="stats_title">Statistiche</string>
+    <string name="stats_today">Oggi</string>
+    <string name="stats_week">Questa settimana</string>
+    <string name="stats_month">Questo mese</string>
+    <string name="stats_files">File</string>
+    <string name="stats_downloaded">Scaricato</string>
+    <string name="search_downloads">Cerca download</string>
+    <string name="files_video">Video</string>
+    <string name="files_audio">Audio</string>
+    <string name="files_images">Immagini</string>
+    <string name="files_documents">Documenti</string>
+    <string name="files_archives">Archivi</string>
+    <string name="files_programs">Programmi</string>
+    <string name="files_torrents">Torrent</string>
+    <string name="search_close">Chiudi la ricerca</string>
+    <string name="downloads_total_speed">Velocità totale %1$s</string>
+    <string name="stats_summary">Cosa ha scaricato questo telefono</string>
+    <string name="stats_note">Conta i download completati ancora nell\'elenco di questo telefono.</string>
+    <string name="stats_none">Non è ancora terminato nulla. Il tuo primo download apparirà qui.</string>
+    <string name="stats_all">Tutto nell\'elenco</string>
+    <string name="stats_kinds">Per tipo di file</string>
+</resources>

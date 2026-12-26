@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="stats_title">شماریات</string>
+    <string name="stats_today">آج</string>
+    <string name="stats_week">اس ہفتے</string>
+    <string name="stats_month">اس ماہ</string>
+    <string name="stats_files">فائلز</string>
+    <string name="stats_downloaded">ڈاؤن لوڈ</string>
+    <string name="search_downloads">ڈاؤن لوڈز تلاش کریں۔</string>
+    <string name="files_video">ویڈیو</string>
+    <string name="files_audio">آڈیو</string>
+    <string name="files_images">تصاویر</string>
+    <string name="files_documents">دستاویزات</string>
+    <string name="files_archives">آرکائیو</string>
+    <string name="files_programs">پروگرامز</string>
+    <string name="files_torrents">ٹورینٹس</string>
+    <string name="search_close">تلاش بند کریں</string>
+    <string name="downloads_total_speed">کل رفتار %1$s</string>
+    <string name="stats_summary">اس فون نے کیا ڈاؤن لوڈ کیا</string>
+    <string name="stats_note">اس فون کی فہرست میں موجود مکمل ڈاؤن لوڈز گنتا ہے۔</string>
+    <string name="stats_none">ابھی کچھ مکمل نہیں ہوا۔ آپ کا پہلا ڈاؤن لوڈ یہاں نظر آئے گا۔</string>
+    <string name="stats_all">فہرست میں سب</string>
+    <string name="stats_kinds">فائل کی قسم کے مطابق</string>
+</resources>

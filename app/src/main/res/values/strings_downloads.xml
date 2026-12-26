@@ -5,7 +5,7 @@
     <string name="chip_all">All</string>
     <string name="chip_phone">Phone</string>
     <string name="chip_active">Active</string>
-    <string name="chip_done">Done</string>
+    <string name="chip_done">Completed</string>
     <string name="chip_failed">Failed</string>
     <string name="filters_description">Filter downloads</string>
 
@@ -15,7 +15,7 @@
     <string name="status_waiting_network">Waiting for network</string>
     <string name="status_waiting_wifi">Waiting for Wi-Fi</string>
     <string name="status_waiting_charging">Waiting to charge</string>
-    <string name="status_done">Done</string>
+    <string name="status_done">Completed</string>
     <string name="status_failed">Failed: %1$s</string>
     <string name="status_failed_plain">Failed</string>
     <string name="status_cancelled">Cancelled</string>
@@ -30,7 +30,6 @@
     <string name="size_of">%1$s of %2$s</string>
     <string name="size_unknown">Size unknown</string>
 
-    <string name="downloads_empty">Share a link to GrabLine, or tap +</string>
     <string name="downloads_no_match">No downloads match these filters</string>
     <string name="downloads_clear_filters">Show all</string>
 

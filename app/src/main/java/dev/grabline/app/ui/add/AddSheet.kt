@@ -4,48 +4,47 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
-import dev.grabline.app.format.ByteText
-import dev.grabline.app.ui.theme.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SheetValue
-import kotlinx.coroutines.delay
-import dev.grabline.app.ui.theme.OutlinedButton
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import dev.grabline.app.ui.theme.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
@@ -53,24 +52,36 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.grabline.app.R
+import dev.grabline.app.browser.BrowserVisit
 import dev.grabline.app.data.AppSettings
 import dev.grabline.app.engine.PhoneEngine
-import dev.grabline.app.ui.settings.folderLabel
-import dev.grabline.app.ui.settings.rememberFolderPicker
+import dev.grabline.app.format.ByteText
 import dev.grabline.app.remote.PcRemote
+import dev.grabline.app.ui.common.SectionTitle
 import dev.grabline.app.ui.downloads.PHONE_ID
 import dev.grabline.app.ui.entry.HttpLinkProbe
+import dev.grabline.app.ui.entry.IncomingLinks
 import dev.grabline.app.ui.entry.LinkKind
 import dev.grabline.app.ui.entry.LinkProbe
-import androidx.lifecycle.createSavedStateHandle
+import dev.grabline.app.ui.entry.PasteBox
+import dev.grabline.app.ui.settings.folderLabel
+import dev.grabline.app.ui.settings.rememberFolderPicker
+import dev.grabline.app.ui.theme.Button
+import dev.grabline.app.ui.theme.LinearProgressIndicator
+import dev.grabline.app.ui.theme.OutlinedButton
+import dev.grabline.app.ui.theme.TextButton
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 
 /**
  * The Add sheet: the targets are this phone (when [phone] is given) and each paired PC.
@@ -90,14 +101,96 @@ fun AddSheetRoute(
     onPairClick: () -> Unit = {},
     phone: PhoneEngine? = null,
     linkProbe: LinkProbe = remember { HttpLinkProbe() },
+    /** Opens a web address in GrabLine's own browser; null where there is none to open. */
+    onOpenInApp: ((String) -> Unit)? = null,
+    /** Looks words up in GrabLine's own browser. */
+    onSearch: ((String) -> Unit)? = null,
+    /** "Find it in the browser" under the link box. */
+    onBrowse: (() -> Unit)? = null,
+    /** Set when the sheet was opened from GrabLine's browser. */
+    visit: BrowserVisit? = null,
+) {
+    // Opened with the + button there is no link yet: the sheet asks for one first, then shows the options for it.
+    var typed by rememberSaveable(initialLinks) { mutableStateOf(listOf<String>()) }
+    val links = initialLinks.ifEmpty { typed }
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    // The sheet's own open animation can be cut short when the screen behind it or the sheet's
+    // content changes size mid-way (seen on a Redmi 12: the sheet stayed a sliver at the bottom).
+    // Finish opening it if it came to rest anywhere but fully open.
+    LaunchedEffect(sheetState, links.isEmpty()) {
+        repeat(4) {
+            delay(350)
+            if (!sheetState.isAnimationRunning && sheetState.currentValue != SheetValue.Expanded) {
+                runCatching { sheetState.show() }
+            }
+        }
+    }
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+        if (links.isEmpty()) {
+            LinkEntry(settings, onLinks = { typed = it }, onSearch = onSearch, onBrowse = onBrowse)
+        } else {
+            AddOptions(remote, settings, links, sourceTitle, onDismiss, torrentFileUri, onSent, onPairClick, phone, linkProbe, onOpenInApp, visit)
+        }
+    }
+}
+
+/** The first step of the sheet when it was opened without a link. A link copied just before is already in the box. */
+@Composable
+private fun LinkEntry(settings: AppSettings, onLinks: (List<String>) -> Unit, onSearch: ((String) -> Unit)?, onBrowse: (() -> Unit)?) {
+    val clipboard = LocalClipboardManager.current
+    var copied by remember { mutableStateOf("") }
+    LaunchedEffect(Unit) {
+        // Reading the clipboard unasked follows the same setting as the "link you copied" offer.
+        if (settings.observe(AppSettings.OFFER_COPIED_LINKS).first()) {
+            copied = runCatching { IncomingLinks.extract(clipboard.getText()?.text).firstOrNull() }.getOrNull().orEmpty()
+        }
+    }
+    Column(
+        Modifier.fillMaxWidth().navigationBarsPadding().imePadding().verticalScroll(rememberScrollState())
+            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Text(
+            stringResource(R.string.add_a_link),
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.semantics { heading() },
+        )
+        Text(
+            stringResource(R.string.add_enter_link),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        PasteBox(onLinks = onLinks, onSearch = onSearch, initialText = copied)
+        if (onBrowse != null) {
+            OutlinedButton(onClick = onBrowse, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.add_browse_instead))
+            }
+        }
+    }
+}
+
+@Composable
+private fun AddOptions(
+    remote: PcRemote,
+    settings: AppSettings,
+    initialLinks: List<String>,
+    sourceTitle: String?,
+    onDismiss: () -> Unit,
+    torrentFileUri: String?,
+    onSent: (String) -> Unit,
+    onPairClick: () -> Unit,
+    phone: PhoneEngine?,
+    linkProbe: LinkProbe,
+    onOpenInApp: ((String) -> Unit)?,
+    visit: BrowserVisit?,
 ) {
     val vm: AddViewModel = viewModel(
-        key = "add:" + initialLinks.joinToString("\n"),
+        key = "add:" + initialLinks.joinToString("\n") + "|" + torrentFileUri.orEmpty() + "|" + visit?.toString().orEmpty(),
         factory = viewModelFactory {
             initializer { AddViewModel(remote, settings, createSavedStateHandle(), phone, linkProbe) }
         },
     )
-    LaunchedEffect(initialLinks, sourceTitle) { vm.init(initialLinks, sourceTitle, torrentFileUri) }
+    LaunchedEffect(initialLinks, sourceTitle) { vm.init(initialLinks, sourceTitle, torrentFileUri, visit) }
     val state by vm.state.collectAsState()
 
     val context = LocalContext.current
@@ -118,44 +211,28 @@ fun AddSheetRoute(
         onDismiss()
     }
 
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    // The sheet's own open animation can be cut short when the screen behind it or the sheet's
-    // content changes size mid-way (seen on a Redmi 12: the sheet stayed a sliver at the bottom).
-    // Finish opening it if it came to rest anywhere but fully open.
-    LaunchedEffect(sheetState) {
-        repeat(4) {
-            delay(350)
-            if (!sheetState.isAnimationRunning && sheetState.currentValue != SheetValue.Expanded) {
-                runCatching { sheetState.show() }
-            }
-        }
-    }
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-    ) {
-        AddSheetContent(
-            state = state,
-            onSelectPc = vm::selectPc,
-            onSelectPhone = vm::selectPhone,
-            onChangeFolder = pickFolder,
-            onUpdateEngine = vm::updateEngine,
-            onSelectQuality = vm::selectQuality,
-            onSelectFormat = vm::selectFormat,
-            onSelectSubtitles = vm::selectSubtitles,
-            onClipStart = vm::setClipStart,
-            onClipEnd = vm::setClipEnd,
-            onStartLater = vm::setStartLater,
-            onChecksum = vm::setChecksum,
-            onSelectQueue = vm::selectQueue,
-            onSelectFolder = vm::selectFolder,
-            onToggleLinks = vm::toggleLinks,
-            onRetry = vm::retryAnalyze,
-            onTryAsVideo = vm::tryAsVideo,
-            onStart = vm::startNow,
-            onPairClick = onPairClick,
-        )
-    }
+    AddSheetContent(
+        state = state,
+        onSelectPc = vm::selectPc,
+        onSelectPhone = vm::selectPhone,
+        onChangeFolder = pickFolder,
+        onUpdateEngine = vm::updateEngine,
+        onSelectQuality = vm::selectQuality,
+        onSelectFormat = vm::selectFormat,
+        onSelectSubtitles = vm::selectSubtitles,
+        onClipStart = vm::setClipStart,
+        onClipEnd = vm::setClipEnd,
+        onStartLater = vm::setStartLater,
+        onChecksum = vm::setChecksum,
+        onSelectQueue = vm::selectQueue,
+        onSelectFolder = vm::selectFolder,
+        onToggleLinks = vm::toggleLinks,
+        onRetry = vm::retryAnalyze,
+        onTryAsVideo = vm::tryAsVideo,
+        onStart = vm::startNow,
+        onPairClick = onPairClick,
+        onOpenInApp = onOpenInApp,
+    )
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -180,6 +257,7 @@ fun AddSheetContent(
     onClipEnd: (String) -> Unit = {},
     onStartLater: (Long?) -> Unit = {},
     onChecksum: (String) -> Unit = {},
+    onOpenInApp: ((String) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     Column(
@@ -210,15 +288,22 @@ fun AddSheetContent(
             return@Column
         }
         if (state.notDownloadable) {
-            Text(state.blockedMessage ?: stringResource(R.string.add_not_downloadable), style = MaterialTheme.typography.bodyLarge)
-            val openDesc = stringResource(R.string.add_open_in_browser_description)
-            OutlinedButton(
-                onClick = { openInBrowser(context, state.links.firstOrNull()) },
-                modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = openDesc },
-            ) { Text(stringResource(R.string.add_open_in_browser)) }
-            if (state.canTryAsVideo) {
-                OutlinedButton(onClick = onTryAsVideo, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.add_try_as_video))
+            val page = state.links.firstOrNull { it.startsWith("http://", true) || it.startsWith("https://", true) }
+            // A page is a step on the way, not a dead end: its video or file can be found in GrabLine's own browser.
+            val openHere = onOpenInApp?.takeIf { page != null && state.blockedMessage == null }
+            Text(
+                state.blockedMessage ?: stringResource(if (openHere != null) R.string.add_page_explain else R.string.add_not_downloadable),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                val wide = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                if (openHere != null) Button(onClick = { openHere(page!!) }, modifier = wide) { Text(stringResource(R.string.add_open_in_app)) }
+                if (state.canTryAsVideo) OutlinedButton(onClick = onTryAsVideo, modifier = wide) { Text(stringResource(R.string.add_try_as_video)) }
+                if (page != null) {
+                    val openDesc = stringResource(R.string.add_open_in_browser_description)
+                    TextButton(onClick = { openInBrowser(context, page) }, modifier = wide.semantics { contentDescription = openDesc }) {
+                        Text(stringResource(R.string.add_open_in_other))
+                    }
                 }
             }
             return@Column
@@ -232,7 +317,8 @@ fun AddSheetContent(
             return@Column
         }
 
-        Section(stringResource(R.string.add_download_on)) {
+        // Without a paired PC there is nothing to choose.
+        if (state.pcs.isNotEmpty()) Section(stringResource(R.string.add_download_on)) {
             DeviceChoice(state, onSelectPc, onSelectPhone)
             if (!state.deviceIsPhone && !state.pcOnline) {
                 Text(
@@ -241,10 +327,6 @@ fun AddSheetContent(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-        }
-
-        if (state.deviceIsPhone) {
-            PhoneOptions(state, onChangeFolder)
         }
 
         if (state.showQuality) {
@@ -290,13 +372,25 @@ fun AddSheetContent(
             }
         }
 
-        if (state.showQuality) {
+        val hasExtras = state.deviceIsPhone || state.showQuality || state.queues.isNotEmpty() || state.folders.size > 1
+        var moreOpen by rememberSaveable { mutableStateOf(false) }
+        // Something typed here that stops the download must stay in sight.
+        val more = hasExtras && (moreOpen || !state.clipValid || !state.checksumValid)
+        if (hasExtras) {
+            val moreDesc = stringResource(R.string.add_more_options_description)
+            TextButton(
+                onClick = { moreOpen = !more },
+                modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = moreDesc },
+            ) { Text(stringResource(if (more) R.string.add_fewer_options else R.string.add_more_options)) }
+        }
+        if (more && state.deviceIsPhone) PhoneOptions(state, onChangeFolder)
+        if (more && state.showQuality) {
             MoreFormats(state, context, onSelectFormat, onSelectSubtitles, onClipStart, onClipEnd)
         }
-        if (state.showChecksum) ChecksumField(state, onChecksum)
-        if (state.canStartLater) StartLaterRow(state.startAt, onStartLater)
+        if (more && state.showChecksum) ChecksumField(state, onChecksum)
+        if (more && state.canStartLater) StartLaterRow(state.startAt, onStartLater)
 
-        if (state.queues.isNotEmpty()) {
+        if (more && state.queues.isNotEmpty()) {
             val default = stringResource(R.string.add_queue_default)
             val items = listOf<Pair<Int?, String>>(null to default) + state.queues.map { it.id.toInt() to it.name }
             val current = items.firstOrNull { it.first == state.queueId }?.second ?: default
@@ -304,14 +398,14 @@ fun AddSheetContent(
                 onSelectQueue(items[index].first)
             }
         }
-        if (state.folders.size > 1) {
+        if (more && state.folders.size > 1) {
             val current = state.folders.firstOrNull { it.id == (state.folderId ?: state.folders.first().id) }?.name.orEmpty()
             Menu(stringResource(R.string.add_folder), current, state.folders.map { it.name }) { index ->
                 onSelectFolder(state.folders[index].id)
             }
         }
 
-        val startDesc = stringResource(if (state.deviceIsPhone) R.string.add_start_phone_description else R.string.add_start_now_description)
+        val startDesc = stringResource(if (state.deviceIsPhone) R.string.add_download_description else R.string.add_start_now_description)
         Button(
             onClick = onStart,
             enabled = state.canStart && !state.sending,
@@ -322,7 +416,7 @@ fun AddSheetContent(
                     when {
                         state.sending -> R.string.add_sending
                         state.startAt != null -> R.string.add_start_later_button
-                        else -> R.string.add_start_now
+                        else -> R.string.add_download_button
                     },
                 ),
             )
@@ -339,7 +433,7 @@ fun AddSheetContent(
 @Composable
 private fun Section(title: String, content: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })
+        SectionTitle(title)
         content()
     }
 }
@@ -350,7 +444,7 @@ private fun LinkSummary(state: AddUiState, onToggle: () -> Unit) {
         // The title arrives while the user is choosing: keep its two lines from the start, or the quality
         // chips slide down under the finger and the wrong one is picked.
         val video = state.showQuality && state.links.size == 1
-        (state.title ?: if (video && state.analysis == AnalysisUi.Loading) stringResource(R.string.add_analysing) else null)?.let {
+        state.title?.let {
             Text(
                 it,
                 style = MaterialTheme.typography.titleMedium,
@@ -425,20 +519,27 @@ private fun DeviceChoice(state: AddUiState, onSelect: (String) -> Unit, onSelect
     }
     val big = LocalDensity.current.fontScale > 1.3f
     if (options.size <= 3 && !big) {
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            options.forEachIndexed { index, o ->
-                SegmentedButton(
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            options.forEach { o ->
+                val colors = MaterialTheme.colorScheme
+                Surface(
                     selected = o.selected,
                     onClick = o.pick,
-                    shape = SegmentedButtonDefaults.itemShape(index, options.size),
-                    modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = o.desc },
-                    label = {
-                        Column {
-                            Text(o.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 48.dp)
+                        .semantics { role = Role.RadioButton; contentDescription = o.desc },
+                    shape = MaterialTheme.shapes.small,
+                    color = if (o.selected) colors.secondaryContainer else colors.surface,
+                    contentColor = if (o.selected) colors.onSecondaryContainer else colors.onSurface,
+                    border = BorderStroke(1.dp, if (o.selected) colors.primary else colors.outlineVariant),
+                ) {
+                    Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(selected = o.selected, onClick = null)
+                        Column(Modifier.padding(start = 8.dp)) {
+                            Text(o.name, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             o.status?.let { Text(it, style = MaterialTheme.typography.labelSmall) }
                         }
-                    },
-                )
+                    }
+                }
             }
         }
     } else {

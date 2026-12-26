@@ -66,6 +66,8 @@ val GrabLineDarkScheme: ColorScheme = darkColorScheme(
     surfaceContainerHighest = GrabLineColors.DarkSurfaceHigh,
     inverseSurface = GrabLineColors.DarkOnBackground,
     inverseOnSurface = GrabLineColors.DarkBackground,
+    error = GrabLineColors.DarkFailed,
+    onError = GrabLineColors.DarkBackground,
     outline = GrabLineColors.DarkOutline,
     outlineVariant = GrabLineColors.DarkOutline,
 )
@@ -100,6 +102,8 @@ val GrabLineLightScheme: ColorScheme = lightColorScheme(
     surfaceContainerHighest = GrabLineColors.LightSurfaceHigh,
     inverseSurface = GrabLineColors.LightOnBackground,
     inverseOnSurface = GrabLineColors.LightBackground,
+    error = GrabLineColors.LightFailed,
+    onError = GrabLineColors.LightOnPrimary,
     outline = GrabLineColors.LightOutline,
     outlineVariant = GrabLineColors.LightOutline,
 )
@@ -172,3 +176,11 @@ private fun rememberReducedMotion(): Boolean {
 /** Accent colour that is safe for small text (>= 4.5:1) on this scheme's background: `primary` in every scheme. */
 val ColorScheme.accentText: Color
     get() = primary
+
+private val ColorScheme.isDark: Boolean get() = background.luminance() < 0.5f
+
+/** Download states (docs/BRAND.md in the desktop repo): a coloured dot or bar, always beside the word. */
+val ColorScheme.stateWaiting: Color get() = if (isDark) GrabLineColors.DarkWaiting else GrabLineColors.LightWaiting
+val ColorScheme.statePaused: Color get() = if (isDark) GrabLineColors.DarkPaused else GrabLineColors.LightPaused
+val ColorScheme.stateDone: Color get() = if (isDark) GrabLineColors.DarkDone else GrabLineColors.LightDone
+val ColorScheme.stateFailed: Color get() = if (isDark) GrabLineColors.DarkFailed else GrabLineColors.LightFailed
