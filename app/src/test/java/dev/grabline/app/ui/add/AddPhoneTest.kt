@@ -103,7 +103,7 @@ class AddPhoneTest {
     @Test fun manyLinksMakeManyAdds() {
         val links = listOf(file, song, "https://example.com/b.zip")
         val vm = vm(links)
-        vm.await()
+        vm.await { it.canStart } // a press before the button is enabled is ignored
         vm.startNow()
         val s = vm.await { it.sent != null }
         assertEquals(links, phone.added.map { it.url })
