@@ -12,7 +12,7 @@ The app has one job: get any link downloaded on the right device, with no fricti
 
 **What it must do**
 
-- Take a link from anywhere on the phone (share menu, paste, magnet link) in two taps or fewer.
+- Take a link from anywhere on the phone (built-in browser, share menu, paste, magnet link) in two taps or fewer.
 - Download on the phone itself, or send the job to a paired PC, chosen per download.
 - Show phone and PC downloads in one list, with live progress, and control both.
 - Move work between devices: send a phone job to the PC, or copy a finished PC file to the phone.
@@ -29,7 +29,7 @@ The app has one job: get any link downloaded on the right device, with no fricti
 **Non-goals**
 
 - No DRM removal, no login bypass. The same refusals as the desktop.
-- No browser extension on the phone. Chrome on Android has no extensions, and Firefox on Android has no Native Messaging. The share menu replaces it.
+- No browser extension on the phone. Chrome on Android has no extensions, and Firefox on Android has no Native Messaging. The built-in browser and the share menu replace it.
 - No cloud relay for remote access away from home. Users who want that can use a private network such as Tailscale.
 - No editing of desktop settings beyond the quick controls listed in this spec.
 
@@ -37,7 +37,7 @@ The app has one job: get any link downloaded on the right device, with no fricti
 
 *Diagram (transcribed): "Every link goes to this phone or to your PC through one paired connection."*
 
-- Android app: Ways in (share menu, paste or copied link, magnet and torrent links) → Add sheet (Download on: Phone or PC; quality preset; folder or queue) → either **Phone engine** (segments + resume with OkHttp; yt-dlp + FFmpeg for video; torrents with libtorrent4j; saves to phone storage) or **PC remote** (TLS with pinned certificate; device key in Keystore; live progress over WebSocket).
+- Android app: Ways in (built-in browser, share menu, paste or copied link, magnet and torrent links) → Add sheet (Download on: Phone or PC; quality preset; folder or queue) → either **Phone engine** (segments + resume with OkHttp; yt-dlp + FFmpeg for video; torrents with libtorrent4j; saves to phone storage) or **PC remote** (TLS with pinned certificate; device key in Keystore; live progress over WebSocket).
 - PC remote → "Wi-Fi, paired, encrypted" → **Remote listener (new, the only new PC part)**: off until a phone is paired; local network only; the extension's message format.
 - Remote listener → **Handoffs table** (shared with the browser extension, which uses the Native Messaging pipe and opens no ports; read by the running app) → **Download manager** (resolver, engines, queues; files saved on the PC).
 
@@ -45,12 +45,13 @@ The phone never listens for connections; it always connects out to the PC. Links
 
 ## Feature list
 
-Thirty-six features across five areas. "Must" is the minimum for that phase to ship; change the Priority column as plans firm up.
+The features by area. "Must" is the minimum for that phase to ship; change the Priority column as plans firm up.
 
 | Area | Feature | Runs on | Priority | Phase |
 | --- | --- | --- | --- | --- |
 | Adding | Appears in the Android share menu as "GrabLine" | Both | Must | 1 |
-| Adding | Paste box, plus an offer to send a copied link when the app opens | Both | Must | 1 |
+| Adding | Built-in browser: tabs, bookmarks, history, ad blocking, Download on files, videos and streams | Both | Must | 0.2.0 |
+| Adding | Link box at the top of Downloads and in the + sheet, plus an offer to download a copied link when the app opens | Both | Must | 1 |
 | Adding | Offline outbox: links wait and are delivered when the PC is back | PC | Must | 1 |
 | Adding | Opens `magnet:` links and `.torrent` files | Both | Should | 1 (PC), 5 (phone) |
 | Adding | Video quality presets: Best, 2160p to 360p, MP3, M4A, FLAC | Both | Must | 1 (PC), 3 (phone) |
@@ -160,7 +161,7 @@ The phone speaks the same JSON messages the browser extension already sends thro
 - A folder from the phone must be one of the PC's own download folders or favourites, chosen from the `queues` reply. Never a free-typed path.
 - `remove` keeps finished files on disk, exactly as the desktop's Remove does.
 - `fetch` serves only files of finished jobs, by job id. Never a path.
-- The phone never sends cookies or browser headers. Signed-in downloads stay with the desktop extension.
+- The phone never sends cookies or browser headers. Signed-in downloads happen on the phone itself, or with the desktop extension.
 
 ## Security and privacy
 
@@ -181,7 +182,9 @@ The PC listener is the only new way into a user's computer, so it gets the stric
 
 - No analytics, crash reporting or ads SDKs. Crash logs stay on the phone until the user chooses to share one.
 - No internet permission is used for anything but downloads, yt-dlp updates the user approves, and reaching the paired PC.
-- Cookies and signed-in sessions are never read from phone apps or browsers.
+- Cookies and signed-in sessions are never read from other phone apps or browsers.
+- Sign-ins made in GrabLine's own browser may be used by downloads on this phone only. They are read from the WebView when needed, matched to each address of a redirect, and never stored in the database, logged or sent to a PC. For yt-dlp they are written to a temporary file only after the site asks for a sign-in, and the file is deleted afterwards.
+- Web pages get no native bridge, no file or content access, no camera, microphone or location, and cannot open other apps except mail and phone links the user taps. Bad certificates are refused.
 - PRIVACY.md gets a phone section listing exactly what the app contacts, kept in step with the code (the website once drifted from it).
 
 ## Changes needed in the GrabLine desktop app
@@ -206,13 +209,14 @@ The desktop's existing tests for handoffs, credential scoping and the native hos
 
 ## UI: screens
 
-Three tabs at the bottom (Downloads, Devices, Settings) and one Add sheet that opens from anywhere: the + button, the share menu, a pasted link, or a `magnet:` link.
+Four tabs at the bottom (Downloads, Browser, Devices, Settings) and one Add sheet that opens from anywhere: the + button, the share menu, a pasted link, or a `magnet:` link.
 
 | Screen | What it shows | Main actions | Empty, loading and error states |
 | --- | --- | --- | --- |
 | Welcome (first run) | Three short cards: download here, control your PC, no accounts | Allow notifications, pick the default folder, Pair a PC or Skip | Notifications denied: a note on what you will miss, with a Settings link |
-| Downloads (home) | One list of phone and PC jobs. Each row: name, device badge, progress bar, speed, time left, status | Filter chips: All, Phone, each PC, Active, Done, Failed. Tap opens Details; swipe for pause or cancel; long-press to select many | Empty: "Share a link to GrabLine, or tap +". PC offline: its rows greyed with "Last seen 5 min ago" |
-| Add sheet | The link, what kind it is (file, video, torrent, page), size if known | Download on: Phone or a PC (segmented choice). Quality chips for video. Folder or queue. Start now or later | Analysing: a progress line, never a frozen sheet. Not downloadable: the reason in plain words, plus "Open in browser" |
+| Downloads (home) | One list of phone and PC jobs. Each row: name, device badge, progress bar, speed, time left, status | Filter chips: All, Phone, each PC, Active, Done, Failed. Tap opens Details; swipe for pause or cancel; long-press to select many | Empty: three ways to download (browse, paste, share). PC offline: its rows greyed with "Last seen 5 min ago" |
+| Browser | Address box, the page, the number of tabs, a menu. An empty tab shows bookmarks and recent sites | Tap a file to download it; a Download button appears when the page has video or sound; hold a link or picture for more | Page crashed or bad certificate: what happened, and Reload. No WebView: how to turn it on |
+| Add sheet | The link, what kind it is (file, video, torrent, page), size if known | Download on: Phone or a PC (segmented choice). Quality chips for video. Folder or queue. Start now or later | Analysing: a progress line, never a frozen sheet. Not downloadable: the reason in plain words, plus "Open in GrabLine's browser". Everything beyond device, quality and Download sits under More options |
 | Quality picker | Presets first (Best, 1080p, 720p, MP3...), "More formats" below: resolution, codec, size, subtitles, trim | Pick one; the size estimate updates | Analysis failed: the site's reason and a Retry |
 | Download details | Progress, speed graph, connections in use, size, source, destination, device | Pause, resume, cancel, retry, open, share, copy link, send to the other device | Failed: the error in plain words, what to try, and a Retry |
 | Devices | Paired PCs: name, online or offline, GrabLine version, active jobs | Pair a PC (QR scanner), open a PC | No PCs: why pairing helps and a Pair button. Camera denied: enter the pairing code by hand |
@@ -300,6 +304,10 @@ Defaults are chosen so a new user never has to open Settings.
 | Video | Default quality | Ask, Best, 1080p, 720p, audio only (MP3) | Ask |
 | Video | Audio format | MP3, M4A, FLAC | MP3 |
 | Video | Update yt-dlp | Automatic with approval, manual | Ask before updating |
+| Browser | Search engine | DuckDuckGo, Google, Bing | DuckDuckGo |
+| Browser | Block ads and pop-ups | On, Off (and per site in the menu) | On |
+| Browser | Remember visited pages | On, Off | On |
+| Browser | Clear browsing data | History, sign-ins, site data, tabs | - |
 | Torrents | Seed after download | Off, until ratio 1.0, for 1 hour | Off |
 | Torrents | Torrents on mobile data | On, Off | Off |
 | PCs | Paired PCs | List, Pair new, Remove | None |
@@ -307,7 +315,7 @@ Defaults are chosen so a new user never has to open Settings.
 | Appearance | Theme | System, Light, Dark | System |
 | Appearance | Colours | GrabLine, Wallpaper | GrabLine |
 | Appearance | Language | System, or any of the 14 | System |
-| Privacy | Offer to send copied links | On, Off | On |
+| Privacy | Offer to download copied links | On, Off | On |
 | Privacy | Keep download history | Forever, 30 days, 7 days | Forever |
 | Advanced | Battery optimisation | Shortcut to the system setting, with an explanation | - |
 | Advanced | Export or import settings | File | - |
@@ -324,7 +332,8 @@ Every failure tells the user what happened and what to do next, in plain words, 
 | App killed by the system or the phone reboots | Resumes unfinished jobs on next start, or on boot if allowed | Jobs continue; nothing restarts from zero |
 | Server has no range support | One connection; a restart after an interruption | "This server can't resume; it will restart if interrupted" |
 | File changed on the server mid-download | Restarts cleanly rather than mixing versions | "The file changed on the server, so it started again" |
-| Link expired or needs sign-in (403, 401) | Stops after a short retry | "The site refused this download. Open it in your browser and try again from there" |
+| Link expired or needs sign-in (403, 401) | Stops after a short retry | "The site refused this download. Open it in your browser and try again from there", with a button for GrabLine's browser |
+| The site sends a web page where a file was promised | Stops; never saves the page as the file | "The site sent a web page instead of the file. Open it in GrabLine's browser and download it from there" |
 | Not enough space | Checks before starting; stops, never retries | "Needs 2.1 GB, 900.0 MB free" with a link to storage settings |
 | Same filename already exists | Saves as `name (1).ext` | The real name in the row |
 | Page link with no downloadable media | Says so, offers the browser | "This is a web page, not a file" |

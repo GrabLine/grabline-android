@@ -26,7 +26,9 @@ Status: todo / doing / review / done. Repo: **D** = desktop worktree `GrabLine-p
 
 **v0.1.6 (2026-11-24):** pairing help matches the PC (GrabLine 1.33.1): the code screen points to Devices, Pair a phone or PC; the unreachable-PC tips name "Allow phones and PCs to connect" and Windows Firewall. All 14 languages.
 
-**Next step:** owner runs the remaining real-phone checks in docs/PHONE_TESTING.md, creates the release key (scripts/make-release-key.ps1) and adds the four release secrets, gets native-speaker translation review, then tags v0.1.0.
+**v0.2.0 (2026-12-26):** built-in browser (WebView, tabs, bookmarks, history, ad blocking, media finding), downloads that carry the browser visit (Room schema 9), link box on Downloads and in the + sheet, simpler Add sheet. 642 unit tests and lint pass. On the emulator: 54 on-device tests (before the last address box, failed page and tab number fixes), and by hand a file behind a sign-in, a new-window download, a stream, pop-ups, ads, rotation, dark, Arabic, 200% text and tablet width. YouTube inside the browser was not checked there: it refused the emulator's connection.
+
+**Next step:** the browser and paste rows of docs/PHONE_TESTING.md on a real phone with the signed 0.2.0 build, then tag v0.2.0. Native-speaker translation review is still open.
 
 ## Phase 0 - Setup
 

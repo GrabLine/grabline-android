@@ -83,6 +83,7 @@ fun MockResponse.dropMidBody(): MockResponse = setSocketPolicy(SocketPolicy.DISC
 class Rig(
     config: EngineConfig = EngineConfig(connectionsPerFile = 4, downloadsAtOnce = 3, onlyWifi = true, autoRetry = 5),
     session: dev.grabline.app.browser.BrowserSession = dev.grabline.app.browser.BrowserSession.None,
+    video: dev.grabline.app.engine.video.VideoEngine? = null,
 ) {
     val server = MockWebServer()
     private val ctx = ApplicationProvider.getApplicationContext<Context>()
@@ -94,7 +95,7 @@ class Rig(
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     val engine = DownloadEngine(
         dao, OkHttpClient.Builder().readTimeout(10, TimeUnit.SECONDS).build(), storage, settings, scope,
-        minSegmentBytes = 64 * 1024, backoffBaseMs = 5, session = session,
+        minSegmentBytes = 64 * 1024, backoffBaseMs = 5, session = session, video = video,
     )
 
     fun serve(d: Misbehaving): Misbehaving { server.dispatcher = d; server.start(); return d }

@@ -79,6 +79,11 @@ with host `127.0.0.1` (`scripts/e2e/run_e2e.py --reverse`).
 | QA-42 | Font size 200% and largest display size | No clipped or overlapping text |
 | QA-45 | On a tablet or foldable: fold, unfold, rotate | Two-pane layout; the selection is kept |
 | QA-46 | Switch the phone to Arabic | The whole layout is mirrored; sizes and dates use Arabic format |
+| Browser, file | Open a site with a file in **Browser** and tap the file | The Add sheet shows the right name; the file completes and opens |
+| Browser, video | Open a YouTube video in **Browser** and tap **Download** | The qualities appear; the video plays |
+| Browser, sign-in | Sign in to a site yourself in **Browser**, then download something only members see | It downloads on the phone |
+| Browser, stream | Open a page with a stream and tap **Download** | The video plays from start to end |
+| Paste | Copy a link, open GrabLine, tap **Paste** at the top of Downloads; repeat with **+** | The Add sheet opens with the link |
 | Cloud | Add a server under **Settings, Servers** (SFTP, FTP, WebDAV or S3) and download a file from it; pause and resume | File completes, resume continues from the offset, the password is not shown again after saving |
 | Battery | Run a 1-hour download on three phone makers (for example Samsung, Xiaomi, Pixel) with battery optimisation on | The download is not killed; if it is, the battery tip in the app explains the fix |
 

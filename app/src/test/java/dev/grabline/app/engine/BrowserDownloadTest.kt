@@ -1,7 +1,14 @@
 package dev.grabline.app.engine
 
 import dev.grabline.app.browser.BrowserSession
+import dev.grabline.app.engine.video.EngineUpdateState
+import dev.grabline.app.engine.video.VideoAnalysis
+import dev.grabline.app.engine.video.VideoDownload
+import dev.grabline.app.engine.video.VideoEngine
+import dev.grabline.app.engine.video.VideoProgress
+import java.io.File
 import java.util.concurrent.CopyOnWriteArrayList
+import kotlinx.coroutines.flow.MutableStateFlow
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.Assert.assertArrayEquals
@@ -149,5 +156,32 @@ class BrowserDownloadTest {
         val job = fetch(url("/file.zip"), null)
         assertTrue(job.needsBrowser)
         assertNull(job.pageUrl)
+    }
+
+    /** Saves "master.mp4", as yt-dlp does for a bare stream address. */
+    private class StreamEngine : VideoEngine {
+        override suspend fun ensureReady() = Unit
+        override suspend fun analyze(url: String) = VideoAnalysis("master", null, null, emptyList())
+        override suspend fun download(request: VideoDownload, onProgress: (VideoProgress) -> Unit) =
+            listOf(File(request.dir, "master.mp4").apply { writeText("film") })
+        override suspend fun version(): String? = null
+        override val updateState = MutableStateFlow<EngineUpdateState>(EngineUpdateState.Idle)
+        override suspend fun update() = Unit
+    }
+
+    @Test fun streamIsNamedAfterItsPage() {
+        val r = Rig(video = StreamEngine())
+        try {
+            kotlinx.coroutines.runBlocking {
+                val stream = "https://cdn.example/hls/master.m3u8"
+                r.engine.add(PhoneAddRequest(stream, title = "Stream night", quality = "best", pageUrl = "https://site.example/live"))
+                r.engine.runUntilIdle()
+                r.engine.add(PhoneAddRequest(stream, quality = "best", pageUrl = "https://site.example/live"))
+                r.engine.runUntilIdle()
+                assertEquals(setOf("Stream night.mp4", "master.mp4"), r.storage.published.keys.toSet())
+            }
+        } finally {
+            r.close()
+        }
     }
 }

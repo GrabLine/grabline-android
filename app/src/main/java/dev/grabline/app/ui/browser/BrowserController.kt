@@ -104,6 +104,8 @@ class BrowserTab(val id: Long, url: String = "", title: String = "", desktop: Bo
     /** Read off the main thread while the page loads its parts. */
     @Volatile internal var pageUrl: String = url
     @Volatile internal var finderPage: String = url
+    /** The page did not load: what is on screen is the web engine's own error page. */
+    @Volatile internal var failed = false
 }
 
 sealed interface BrowserEvent {
@@ -368,7 +370,7 @@ class BrowserController(
     }
 
     private fun remember(tab: BrowserTab) {
-        if (!keepHistory || !isWeb(tab.url) || tab.problem != null) return
+        if (!keepHistory || !isWeb(tab.url) || tab.problem != null || tab.failed) return
         val row = BrowserHistoryEntry(tab.url, tab.title.ifBlank { AddressInput.displayHost(tab.url) }, System.currentTimeMillis())
         scope.launch { dao.addVisit(row) }
     }
@@ -571,12 +573,14 @@ class BrowserController(
             tab.finder.reset()
             tab.finderPage = url
             tab.pageUrl = url
+            tab.failed = false
         }
         val page = tab.pageUrl
         if (blockAds && Sites.of(AddressInput.host(page)) !in allowedSites && blocker.shouldBlock(url, page, request.isForMainFrame)) {
             return WebResourceResponse("text/plain", "utf-8", 403, "Blocked", emptyMap(), ByteArrayInputStream(ByteArray(0)))
         }
-        if (tab.finder.onRequest(url)) main.post { tab.media = tab.finder.found }
+        // The page itself is no media, even at "/wiki/File:Film.webm". A real video opened by itself is found as its <video> element.
+        if (!request.isForMainFrame && tab.finder.onRequest(url)) main.post { tab.media = tab.finder.found }
         return null
     }
 
@@ -646,7 +650,7 @@ class BrowserController(
             if (isWeb(url)) tab.shownPage = url
             steps(view)
             if (moved) {
-                view.title?.let { tab.title = it }
+                if (!tab.failed) view.title?.let { tab.title = it }
                 remember(tab)
                 save()
             }
@@ -654,7 +658,7 @@ class BrowserController(
 
         override fun onPageFinished(view: WebView, url: String) {
             tab.plainFallback = null
-            view.title?.takeIf { it != url }?.let { tab.title = it }
+            view.title?.takeIf { it != url && !tab.failed }?.let { tab.title = it }
             steps(view)
             remember(tab)
             save()
@@ -663,9 +667,12 @@ class BrowserController(
 
         override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
             val typed = tab.plainFallback
-            if (!request.isForMainFrame || typed == null) return
+            if (!request.isForMainFrame) return
+            tab.failed = true
+            tab.title = ""
+            if (typed == null) return
             tab.plainFallback = null
-            if (error.errorCode in listOf(ERROR_CONNECT, ERROR_FAILED_SSL_HANDSHAKE, ERROR_TIMEOUT)) view.loadUrl("http://" + typed.removePrefix("https://"))
+            if (error.errorCode in listOf(ERROR_CONNECT, ERROR_TIMEOUT)) view.loadUrl("http://" + typed.removePrefix("https://"))
         }
 
         override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: SslError) {
@@ -697,7 +704,7 @@ class BrowserController(
         override fun onProgressChanged(view: WebView, newProgress: Int) { tab.progress = newProgress }
 
         override fun onReceivedTitle(view: WebView, title: String?) {
-            if (!title.isNullOrBlank() && title != view.url) tab.title = title
+            if (!title.isNullOrBlank() && title != view.url && !tab.failed) tab.title = title
         }
 
         override fun onCreateWindow(view: WebView, isDialog: Boolean, isUserGesture: Boolean, resultMsg: Message): Boolean {
@@ -721,6 +728,9 @@ class BrowserController(
         }
 
         override fun onHideCustomView() { fullScreen = null }
+
+        /** Instead of Android's large grey play sign behind every video that has no picture yet. */
+        override fun getDefaultVideoPoster(): Bitmap = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)
 
         override fun onShowFileChooser(webView: WebView, callback: ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean {
             onFilesPicked(null)

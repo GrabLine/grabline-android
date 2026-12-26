@@ -1,0 +1,6 @@
+New: a browser inside GrabLine. Open a page and tap Download on the video or file.
+- Tabs, bookmarks, history and desktop site. Ads and pop-ups are blocked.
+- Files behind a sign-in download on this phone, without sharing your sign-in with a PC.
+- Paste or type a link at the top of Downloads. The + button has a link box too.
+- The Add sheet shows one Download button; the rest is under More options.
+- Settings has a short "How to download" page.

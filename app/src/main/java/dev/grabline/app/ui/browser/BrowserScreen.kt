@@ -8,6 +8,7 @@ import android.net.Uri
 import android.view.ViewGroup
 import android.webkit.WebChromeClient
 import android.widget.FrameLayout
+import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -56,6 +57,7 @@ import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -227,6 +229,7 @@ private fun BrowserBar(
     val context = LocalContext.current
     var editing by remember { mutableStateOf(false) }
     var text by remember { mutableStateOf(TextFieldValue()) }
+    var openedAt by remember { mutableStateOf(0L) }
     var menu by remember { mutableStateOf(false) }
     val url = tab?.url.orEmpty()
     val insecure = url.startsWith("http://", true)
@@ -244,12 +247,17 @@ private fun BrowserBar(
         val notSecure = stringResource(R.string.browser_not_secure)
         OutlinedTextField(
             value = if (editing) text else TextFieldValue(if (url.isEmpty()) "" else AddressInput.displayHost(url)),
-            onValueChange = { if (editing) { text = it; onTyping(it.text) } },
+            onValueChange = {
+                // The tap that opens the box also puts a cursor in the short address shown until then. The whole address stays selected.
+                val opening = SystemClock.uptimeMillis() - openedAt < 400 && (it.text == text.text || it.text == AddressInput.displayHost(url))
+                if (editing && !opening) { text = it; onTyping(it.text) }
+            },
             modifier = Modifier.weight(1f).padding(start = if (editing) 8.dp else 0.dp)
                 .onFocusChanged { f ->
                     if (f.isFocused == editing) return@onFocusChanged
                     editing = f.isFocused
                     if (f.isFocused) {
+                        openedAt = SystemClock.uptimeMillis()
                         text = TextFieldValue(url, TextRange(0, url.length))
                         onTyping("")
                     } else {
@@ -288,7 +296,11 @@ private fun BrowserBar(
                 Box(contentAlignment = Alignment.Center) {
                     Icon(painterResource(R.drawable.ic_browser_tabs), contentDescription = null)
                     // The number of tabs, inside the square of the icon.
-                    Text(if (controller.tabs.size > 99) "99" else controller.tabs.size.toString(), style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                    // It keeps the icon's size at any text size; the button's description says it in words.
+                    Text(
+                        if (controller.tabs.size > 99) "99" else controller.tabs.size.toString(),
+                        style = MaterialTheme.typography.labelSmall, fontSize = with(LocalDensity.current) { 11.dp.toSp() }, maxLines = 1,
+                    )
                 }
             }
             Box {
@@ -479,7 +491,7 @@ private fun PressedDialog(controller: BrowserController, tab: BrowserTab, item: 
             Column {
                 @Composable
                 fun choice(@StringRes res: Int, action: () -> Unit) = Text(
-                    stringResource(res), style = MaterialTheme.typography.bodyLarge,
+                    stringResource(res), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.fillMaxWidth().clickable(role = Role.Button) { close(); action() }.heightIn(min = 48.dp).padding(vertical = 12.dp),
                 )
                 item.link?.let { link ->
