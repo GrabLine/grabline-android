@@ -75,7 +75,7 @@ class AddPhoneTest {
         AddViewModel(PcsRemote(emptyList()), settings, SavedStateHandle(), phone, probe).also { it.init(listOf(link), null) }
 
     private fun AddViewModel.await(cond: (AddUiState) -> Boolean = { true }): AddUiState =
-        runBlocking { withTimeout(10_000) { state.first { it.ready && cond(it) } } }
+        runBlocking { withTimeout(10_000) { state.first { it.ready && it.links.isNotEmpty() && cond(it) } } }
 
     @Test fun phoneIsTheTargetWhenNoPcIsPaired() {
         val s = vm(listOf(file)).await()

@@ -125,9 +125,7 @@ fun AddSheetRoute(
             }
         }
     }
-    // While the sheet counts as moving, Material takes the first touch inside it as a drag and the
-    // tap is lost. So it can only be dragged once it stands still; taps always reach the buttons.
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, sheetGesturesEnabled = !sheetState.isAnimationRunning) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         if (links.isEmpty()) {
             LinkEntry(settings, onLinks = { typed = it }, onSearch = onSearch, onBrowse = onBrowse)
         } else {
