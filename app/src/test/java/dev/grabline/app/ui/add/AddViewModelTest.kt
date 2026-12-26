@@ -182,6 +182,7 @@ class AddViewModelTest {
         val vm = vm()
         vm.await { it.analysis !is AnalysisUi.Loading && it.pcOnline }
         vm.selectQuality("best")
+        vm.await { it.quality == "best" }
         vm.startNow()
         val s = vm.await { it.sent != null }
         assertEquals(SendOutcome.SENT, s.sent!!.outcome)
@@ -250,6 +251,8 @@ class AddViewModelTest {
         assertEquals("fb", s.folders.first().id)
         vm.selectQueue(3)
         vm.selectFolder("fa")
+        // The choice shows before anyone can press Download.
+        vm.await { it.queueId == 3 && it.folderId == "fa" }
         vm.startNow()
         vm.await { it.sent != null }
         assertEquals(3, remote.sent[0].queueId)

@@ -131,6 +131,7 @@ class AddPhoneTest {
         assertEquals(2, s.phoneAddCount)
         assertTrue(s.showQuality)
         vm.selectQuality("720p")
+        vm.await { it.quality == "720p" }
         vm.startNow()
         vm.await { it.sent != null }
         assertEquals(listOf(video, file), phone.added.map { it.url })
