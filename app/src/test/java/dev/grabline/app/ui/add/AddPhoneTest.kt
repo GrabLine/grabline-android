@@ -149,7 +149,7 @@ class AddPhoneTest {
     }
 
     @Test fun extensionlessLinkProbedAsFileCanStartOnThePhone() {
-        val link = "https://example.com/tool.bin"
+        val link = "https://example.com/get/tool"
         val vm = probedVm(link, LinkProbe { true })
         val s = vm.await { !it.checking }
         assertFalse(s.notDownloadable)

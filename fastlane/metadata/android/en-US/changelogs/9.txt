@@ -4,4 +4,4 @@ New: a browser inside GrabLine. Open a page and tap Download on the video or fil
 - Paste or type a link at the top of Downloads.
 - Simpler Add sheet: one Download button, the rest under More options.
 - New look, same as the PC app, with search, Pause all and statistics.
-- Fixed: Resume could wait a minute before continuing.
+- More links are recognised as files at once.

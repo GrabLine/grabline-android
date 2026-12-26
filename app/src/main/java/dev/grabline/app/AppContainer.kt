@@ -97,8 +97,7 @@ class AppContainer(context: Context) {
     private val baseClient = OkHttpClient.Builder().build()
     private val appVersion = BuildConfig.VERSION_NAME
     // Downloads read slowly from some servers: 60 s read timeout for the engine (the shared client keeps 10 s).
-    // HTTP/1.1, so each part of a file has its own connection. Over HTTP/2 they shared one, which was no faster and could
-    // hang for the whole read timeout after pausing and resuming.
+    // HTTP/1.1, so each part of a file has its own connection. Over HTTP/2 they would share one, and stall together.
     private val engineClient = baseClient.newBuilder().protocols(listOf(Protocol.HTTP_1_1)).readTimeout(60, TimeUnit.SECONDS).addInterceptor(BrowserUserAgent).build()
     /** The built-in browser's sign-ins, for downloads started in it on this phone. A PC never gets them. */
     val browserSession = WebViewSession(app)
