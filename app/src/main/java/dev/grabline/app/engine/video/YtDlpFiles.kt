@@ -2,6 +2,7 @@ package dev.grabline.app.engine.video
 
 import java.io.BufferedInputStream
 import java.io.File
+import java.io.IOException
 import java.io.InputStream
 import java.util.zip.ZipInputStream
 
@@ -48,7 +49,7 @@ object YtDlpFiles {
             ytdlp.inputStream().use { zip ->
                 entries<Unit>(zip) { name, input ->
                     val out = File(work, name)
-                    require(out.canonicalPath.startsWith(root)) { "entry outside the folder" }
+                    if (!out.canonicalPath.startsWith(root)) throw IOException("entry outside the folder")
                     out.parentFile?.mkdirs()
                     out.outputStream().use { input.copyTo(it) }
                     null
