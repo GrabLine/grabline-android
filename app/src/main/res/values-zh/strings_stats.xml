@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="stats_title">统计</string>
+    <string name="stats_today">今天</string>
+    <string name="stats_week">本周</string>
+    <string name="stats_month">本月</string>
+    <string name="stats_files">文件数</string>
+    <string name="stats_downloaded">已下载</string>
+    <string name="search_downloads">搜索下载</string>
+    <string name="files_video">视频</string>
+    <string name="files_audio">音频</string>
+    <string name="files_images">图片</string>
+    <string name="files_documents">文档</string>
+    <string name="files_archives">压缩包</string>
+    <string name="files_programs">程序</string>
+    <string name="files_torrents">种子</string>
+    <string name="search_close">关闭搜索</string>
+    <string name="downloads_total_speed">总速度 %1$s</string>
+    <string name="stats_summary">这部手机下载了什么</string>
+    <string name="stats_note">统计这部手机列表中仍保留的已完成下载。</string>
+    <string name="stats_none">还没有完成的下载。您的第一个下载会显示在这里。</string>
+    <string name="stats_all">列表中的全部</string>
+    <string name="stats_kinds">按文件类型</string>
+</resources>

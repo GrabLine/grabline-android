@@ -36,9 +36,16 @@ data class DownloadsUiState(
     val outboxFailed: List<OutboxItem> = emptyList(),
     val selection: Set<String> = emptySet(),
     val refreshing: Boolean = false,
+    val query: String = "",
+    /** How many downloads each state chip would show, with the device chips and the search applied. */
+    val counts: Map<StateFilter, Int> = emptyMap(),
+    /** Bytes a second over every download that is running, whatever the filters. */
+    val totalSpeed: Long = 0,
 ) {
     val selecting: Boolean get() = selection.isNotEmpty()
     val noFilters: Boolean get() = devices.isEmpty() && states.isEmpty()
+    /** Pause what runs; once nothing runs, resume what is paused. Works on the rows shown. */
+    val allAction: RowAction? get() = listOf(RowAction.Pause, RowAction.Resume).firstOrNull { a -> rows.any { a in it.actions } }
     val selectedRows: List<DownloadRow> get() = rows.filter { it.key in selection }
 }
 
@@ -70,6 +77,7 @@ class DownloadsViewModel(
 
     private val devices = MutableStateFlow(decodeDevices(saved.get<ArrayList<String>>(KEY_DEVICES)))
     private val states = MutableStateFlow(decodeStates(saved.get<ArrayList<String>>(KEY_STATES)))
+    private val query = MutableStateFlow(saved.get<String>(KEY_QUERY).orEmpty())
     private val selection = MutableStateFlow<Set<String>>(emptySet())
     private val refreshing = MutableStateFlow(false)
 
@@ -99,7 +107,7 @@ class DownloadsViewModel(
     private data class Outbox(val pending: Int, val failed: List<OutboxItem>)
 
     private val outbox = combine(remote.outboxPending, remote.outboxFailed) { p, f -> Outbox(p, f) }
-    private val filters = combine(devices, states, selection, refreshing) { d, s, sel, r -> listOf(d, s, sel, r) }
+    private val filters = combine(devices, states, selection, refreshing, query) { d, s, sel, r, q -> listOf(d, s, sel, r, q) }
 
     val state: StateFlow<DownloadsUiState> = combine(allRows, pcChips, outbox, filters) { rows, chips, box, f ->
         @Suppress("UNCHECKED_CAST")
@@ -108,7 +116,9 @@ class DownloadsViewModel(
         val s = f[1] as Set<StateFilter>
         @Suppress("UNCHECKED_CAST")
         val sel = f[2] as Set<String>
-        val visible = rows.filter { it.matches(d, s) }
+        val q = f[4] as String
+        val found = rows.filter { it.matches(d, emptySet()) && it.matchesText(q) }
+        val visible = found.filter { it.matches(emptySet(), s) }
         DownloadsUiState(
             rows = visible,
             totalRows = rows.size,
@@ -119,13 +129,21 @@ class DownloadsViewModel(
             outboxFailed = box.failed,
             selection = sel.intersect(visible.map { it.key }.toSet()),
             refreshing = f[3] as Boolean,
+            query = q,
+            counts = StateFilter.entries.associateWith { state -> found.count { state.matches(it.status) } },
+            totalSpeed = rows.sumOf { if (it.status == RowStatus.Downloading && !it.offline) it.speed else 0L },
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DownloadsUiState())
 
     // Filters ------------------------------------------------------------
 
     fun clearFilters() {
-        devices.value = emptySet(); states.value = emptySet(); persist()
+        devices.value = emptySet(); states.value = emptySet(); search(""); persist()
+    }
+
+    fun search(text: String) {
+        query.value = text
+        saved[KEY_QUERY] = text
     }
 
     fun toggleDevice(f: DeviceFilter) {
@@ -159,6 +177,9 @@ class DownloadsViewModel(
         if (action in row.actions) dispatch(action, listOf(row))
     }
 
+    /** Pause or resume every row shown. */
+    fun actOnAll(action: RowAction) = dispatch(action, state.value.rows.filter { action in it.actions })
+
     private fun dispatch(action: RowAction, rows: List<DownloadRow>) {
         val targets = rows.map { r -> Target(r.pcId, r.jobId, r.name) }
         val id = controls.request(action, targets) ?: return
@@ -187,6 +208,7 @@ class DownloadsViewModel(
     companion object {
         private const val KEY_DEVICES = "devices"
         private const val KEY_STATES = "states"
+        private const val KEY_QUERY = "query"
 
         private fun decodeDevices(l: List<String>?) = l.orEmpty().mapNotNull { DeviceFilter.decode(it) }.toSet()
         private fun decodeStates(l: List<String>?) = l.orEmpty().mapNotNull { n -> StateFilter.entries.firstOrNull { it.name == n } }.toSet()

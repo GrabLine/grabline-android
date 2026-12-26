@@ -8,12 +8,17 @@ import androidx.compose.material3.Button as M3Button
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonElevation
+import androidx.compose.material3.LinearProgressIndicator as M3Progress
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton as M3OutlinedButton
+import androidx.compose.material3.Switch as M3Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.TextButton as M3TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.dp
 
 /*
  * Material's buttons are always pill-shaped and ignore the theme's shapes. These keep Material's behaviour
@@ -72,3 +77,30 @@ fun TextButton(
     interactionSource: MutableInteractionSource? = null,
     content: @Composable RowScope.() -> Unit,
 ) = M3TextButton(onClick, modifier, enabled, shape, colors, elevation, border, contentPadding, interactionSource, content)
+
+/** A switch in the logo blue. Off, its edge and knob use the muted text colour: the card border colour all but vanished. */
+@Composable
+fun Switch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifier: Modifier = Modifier, enabled: Boolean = true) = M3Switch(
+    checked, onCheckedChange, modifier, enabled = enabled,
+    colors = SwitchDefaults.colors(
+        checkedThumbColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        checkedTrackColor = MaterialTheme.colorScheme.primaryContainer,
+        uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        uncheckedBorderColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        uncheckedTrackColor = Color.Transparent,
+    ),
+)
+
+/** The thin bar of the desktop app: a quiet track, no gap and no dot at its end. */
+@Composable
+fun LinearProgressIndicator(progress: () -> Float, modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.primaryContainer) =
+    M3Progress(
+        progress, modifier, color = color, trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+        gapSize = 0.dp, drawStopIndicator = {},
+    )
+
+/** The same bar while the amount of work is unknown. */
+@Composable
+fun LinearProgressIndicator(modifier: Modifier = Modifier) = M3Progress(
+    modifier, color = MaterialTheme.colorScheme.primaryContainer, trackColor = MaterialTheme.colorScheme.surfaceContainerHighest, gapSize = 0.dp,
+)

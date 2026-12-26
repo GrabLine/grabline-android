@@ -4,7 +4,7 @@
     <string name="chip_all">सभी</string>
     <string name="chip_phone">फ़ोन</string>
     <string name="chip_active">सक्रिय</string>
-    <string name="chip_done">हो गया</string>
+    <string name="chip_done">पूर्ण</string>
     <string name="chip_failed">असफल</string>
     <string name="filters_description">डाउनलोड फ़िल्टर करें</string>
     <string name="status_queued">कतार में</string>
@@ -13,7 +13,7 @@
     <string name="status_waiting_network">नेटवर्क का इंतज़ार</string>
     <string name="status_waiting_wifi">वाई-फ़ाई का इंतज़ार</string>
     <string name="status_waiting_charging">चार्ज होने का इंतज़ार</string>
-    <string name="status_done">हो गया</string>
+    <string name="status_done">पूरा हुआ</string>
     <string name="status_failed">विफल: %1$s</string>
     <string name="status_failed_plain">असफल</string>
     <string name="status_cancelled">रद्द किया गया</string>

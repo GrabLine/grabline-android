@@ -34,7 +34,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
+import dev.grabline.app.ui.theme.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -82,6 +82,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.LifecycleStartEffect
 import dev.grabline.app.R
+import dev.grabline.app.ui.common.SectionTitle
 import dev.grabline.app.browser.AddressInput
 import dev.grabline.app.browser.VideoPages
 import dev.grabline.app.data.BrowserBookmark
@@ -414,10 +415,7 @@ private fun StartPage(bookmarks: List<BrowserBookmark>, history: List<BrowserHis
 
 @Composable
 internal fun ListHeading(@StringRes res: Int) {
-    Text(
-        stringResource(res), style = MaterialTheme.typography.titleSmall,
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp).semantics { heading() },
-    )
+    SectionTitle(stringResource(res), Modifier.padding(horizontal = 16.dp, vertical = 12.dp))
 }
 
 @Composable

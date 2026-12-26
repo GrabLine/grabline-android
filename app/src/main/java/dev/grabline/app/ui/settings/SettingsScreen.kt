@@ -32,7 +32,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -44,6 +43,8 @@ import dev.grabline.app.data.Setting
 import dev.grabline.app.ui.about.AboutScreen
 import dev.grabline.app.ui.about.LicencesScreen
 import dev.grabline.app.ui.common.HowToDownload
+import dev.grabline.app.ui.common.PageTitle
+import dev.grabline.app.ui.stats.StatisticsScreen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -56,6 +57,7 @@ private const val PAGE_ABOUT = "about"
 private const val PAGE_LICENCES = "licences"
 private const val PAGE_SERVERS = "servers"
 private const val PAGE_HOWTO = "howto"
+private const val PAGE_STATS = "stats"
 
 @Composable
 private fun <T> AppSettings.state(setting: Setting<T>): State<T> =
@@ -103,6 +105,7 @@ fun SettingsScreen(
         )
         PAGE_LICENCES -> LicencesScreen(onBack = { page = PAGE_ABOUT }, modifier = modifier)
         PAGE_SERVERS -> ServersScreen(onBack = { page = PAGE_MAIN }, modifier = modifier)
+        PAGE_STATS -> StatisticsScreen(onBack = { page = PAGE_MAIN }, modifier = modifier)
         PAGE_HOWTO -> Column(modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             BackRow(stringResource(R.string.howto_title), onBack = { page = PAGE_MAIN })
             HowToDownload(Modifier.padding(16.dp))
@@ -113,6 +116,7 @@ fun SettingsScreen(
             onAbout = { page = PAGE_ABOUT },
             onServers = { page = PAGE_SERVERS },
             onHowTo = { page = PAGE_HOWTO },
+            onStats = { page = PAGE_STATS },
         )
     }
 }
@@ -129,6 +133,7 @@ private fun SettingsMain(
     onAbout: () -> Unit,
     onServers: () -> Unit,
     onHowTo: () -> Unit,
+    onStats: () -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -212,11 +217,7 @@ private fun SettingsMain(
     }
 
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
-        Text(
-            stringResource(R.string.tab_settings),
-            style = MaterialTheme.typography.headlineSmall,
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp).semantics { heading() },
-        )
+        PageTitle(stringResource(R.string.tab_settings))
 
         SettingsGroup(stringResource(R.string.group_where)) {
             ChoiceRow(
@@ -264,6 +265,7 @@ private fun SettingsMain(
                 ),
                 autoRetry, { put(AppSettings.AUTO_RETRY, it) },
             )
+            ActionRow(stringResource(R.string.servers_title), onServers, supporting = stringResource(R.string.servers_summary))
         }
 
         SettingsGroup(stringResource(R.string.tab_browser)) {
@@ -421,11 +423,8 @@ private fun SettingsMain(
             ActionRow(stringResource(R.string.setting_reset), { confirmReset = true })
         }
 
-        SettingsGroup(stringResource(R.string.servers_title)) {
-            ActionRow(stringResource(R.string.servers_title), onServers, supporting = stringResource(R.string.servers_summary))
-        }
-
         SettingsGroup(stringResource(R.string.group_about)) {
+            ActionRow(stringResource(R.string.stats_title), onStats, supporting = stringResource(R.string.stats_summary))
             ActionRow(stringResource(R.string.howto_title), onHowTo)
             ActionRow(stringResource(R.string.about_title), onAbout)
         }

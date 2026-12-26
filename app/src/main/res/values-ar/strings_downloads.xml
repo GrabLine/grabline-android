@@ -4,7 +4,7 @@
     <string name="chip_all">الكل</string>
     <string name="chip_phone">الهاتف</string>
     <string name="chip_active">النشطة</string>
-    <string name="chip_done">تم</string>
+    <string name="chip_done">المكتملة</string>
     <string name="chip_failed">الفاشلة</string>
     <string name="filters_description">تصفية التنزيلات</string>
     <string name="status_queued">في قائمة الانتظار</string>
@@ -13,7 +13,7 @@
     <string name="status_waiting_network">في انتظار الشبكة</string>
     <string name="status_waiting_wifi">في انتظار Wi-Fi</string>
     <string name="status_waiting_charging">في انتظار الشحن</string>
-    <string name="status_done">تم</string>
+    <string name="status_done">مكتمل</string>
     <string name="status_failed">فشل: %1$s</string>
     <string name="status_failed_plain">الفاشلة</string>
     <string name="status_cancelled">أُلغي</string>

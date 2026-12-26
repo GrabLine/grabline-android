@@ -214,7 +214,7 @@ Four tabs at the bottom (Downloads, Browser, Devices, Settings) and one Add shee
 | Screen | What it shows | Main actions | Empty, loading and error states |
 | --- | --- | --- | --- |
 | Welcome (first run) | Three short cards: download here, control your PC, no accounts | Allow notifications, pick the default folder, Pair a PC or Skip | Notifications denied: a note on what you will miss, with a Settings link |
-| Downloads (home) | One list of phone and PC jobs. Each row: name, device badge, progress bar, speed, time left, status | Filter chips: All, Phone, each PC, Active, Done, Failed. Tap opens Details; swipe for pause or cancel; long-press to select many | Empty: three ways to download (browse, paste, share). PC offline: its rows greyed with "Last seen 5 min ago" |
+| Downloads (home) | The logo and the total speed. One list of phone and PC jobs. Each row: file-type icon, name, status, device badge, progress bar with percent, speed, time left, and one button (pause, resume, retry or open) | Search, Pause all or Resume all for the rows shown. Filter chips with counts: All, Phone, each PC, Active, Completed, Failed. Tap opens Details; swipe for pause or cancel; long-press to select many | Empty: three ways to download (browse, paste, share). PC offline: its rows greyed with "Last seen 5 min ago" |
 | Browser | Address box, the page, the number of tabs, a menu. An empty tab shows bookmarks and recent sites | Tap a file to download it; a Download button appears when the page has video or sound; hold a link or picture for more | Page crashed or bad certificate: what happened, and Reload. No WebView: how to turn it on |
 | Add sheet | The link, what kind it is (file, video, torrent, page), size if known | Download on: Phone or a PC (segmented choice). Quality chips for video. Folder or queue. Start now or later | Analysing: a progress line, never a frozen sheet. Not downloadable: the reason in plain words, plus "Open in GrabLine's browser". Everything beyond device, quality and Download sits under More options |
 | Quality picker | Presets first (Best, 1080p, 720p, MP3...), "More formats" below: resolution, codec, size, subtitles, trim | Pick one; the size estimate updates | Analysis failed: the site's reason and a Retry |
@@ -223,6 +223,7 @@ Four tabs at the bottom (Downloads, Browser, Devices, Settings) and one Add shee
 | PC screen | That PC's queues, speed now, today's total | Pause all, resume all, speed cap, choose default queue, remove pairing | Offline: "Your PC is off or on another network" with tips |
 | Transfers | Files being copied from a PC to the phone | Cancel, open when done | None: hidden from navigation |
 | Settings | Grouped options (see Settings) | Change, reset | - |
+| Statistics (in Settings) | Files and size finished on this phone today, this week, this month and in all, and by kind of file. Counts what is still in the list | - | Nothing finished yet: a line saying so |
 | About | Version, yt-dlp version, licences, source link, support link | Update yt-dlp, view licences | Update failed: the reason and Retry |
 
 **Interaction rules**
@@ -242,6 +243,7 @@ The app should feel like the same product as the desktop app and the website: sa
 - Dark theme from the website: background `#07090e`, panels `#121821`, lines `#1e2736`, text `#e8eef8`, secondary text `#a4b0c4`, accent `#2563eb`.
 - Light theme from the desktop's tokens in `app/ui/design.py`. Follow the system setting by default.
 - Type: IBM Plex Sans for text, IBM Plex Mono for sizes, speeds and versions (the fonts the website already ships).
+- Download states use the desktop's colours, always with the word (docs/BRAND.md).
 - Device badges: a phone icon or the PC's name, always with text, never colour alone.
 - Progress bars: determinate when the size is known, indeterminate with bytes counted when it is not.
 

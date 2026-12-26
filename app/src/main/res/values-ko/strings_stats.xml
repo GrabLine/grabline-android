@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="stats_title">통계</string>
+    <string name="stats_today">오늘</string>
+    <string name="stats_week">이번 주</string>
+    <string name="stats_month">이번 달</string>
+    <string name="stats_files">파일 수</string>
+    <string name="stats_downloaded">다운로드됨</string>
+    <string name="search_downloads">다운로드 검색</string>
+    <string name="files_video">동영상</string>
+    <string name="files_audio">오디오</string>
+    <string name="files_images">이미지</string>
+    <string name="files_documents">문서</string>
+    <string name="files_archives">압축 파일</string>
+    <string name="files_programs">프로그램</string>
+    <string name="files_torrents">토렌트</string>
+    <string name="search_close">검색 닫기</string>
+    <string name="downloads_total_speed">전체 속도 %1$s</string>
+    <string name="stats_summary">이 휴대폰이 다운로드한 내용</string>
+    <string name="stats_note">이 휴대폰 목록에 남아 있는 완료된 다운로드를 집계합니다.</string>
+    <string name="stats_none">아직 완료된 항목이 없습니다. 첫 다운로드가 여기에 표시됩니다.</string>
+    <string name="stats_all">목록 전체</string>
+    <string name="stats_kinds">파일 종류별</string>
+</resources>

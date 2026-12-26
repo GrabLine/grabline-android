@@ -5,6 +5,20 @@ package dev.grabline.app.ui.downloads
 import android.content.Intent
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.text.input.ImeAction
+import dev.grabline.app.ui.common.BrandMark
+import dev.grabline.app.ui.common.Panel
+import dev.grabline.app.ui.common.StateText
+import dev.grabline.app.ui.details.FileActions
+import dev.grabline.app.ui.theme.OutlinedButton
+import java.text.NumberFormat
 import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.runtime.mutableStateOf
@@ -124,6 +138,8 @@ fun DownloadsRoute(
             onAddClick = onAddClick,
             onBrowse = onBrowse,
             onSearchWeb = onSearchWeb,
+            onSearch = vm::search,
+            onAll = vm::actOnAll,
         ),
         selectedRowKey = selectedRowKey,
         modifier = modifier,
@@ -146,6 +162,8 @@ class DownloadsActions(
     val onAddClick: () -> Unit,
     val onBrowse: (() -> Unit)? = null,
     val onSearchWeb: ((String) -> Unit)? = null,
+    val onSearch: (String) -> Unit = {},
+    val onAll: (RowAction) -> Unit = {},
 )
 
 @Composable
@@ -187,6 +205,12 @@ fun DownloadsScreen(
         }
     }
 
+    var searching by rememberSaveable { mutableStateOf(false) }
+    fun closeSearch() { searching = false; actions.onSearch("") }
+    val noApp = stringResource(R.string.file_no_app)
+    val openFile: (DownloadRow) -> Unit = { if (!FileActions.open(context, it.fileUri)) scope.launch { host.showSnackbar(noApp) } }
+
+    BackHandler(enabled = searching && !state.selecting) { closeSearch() }
     BackHandler(enabled = state.selecting) { actions.onClearSelection() }
 
     Box(modifier.fillMaxSize()) {
@@ -194,8 +218,8 @@ fun DownloadsScreen(
             if (state.selecting) {
                 SelectionBar(state, actions)
             } else {
-                Header()
-                PasteBox(
+                if (searching) SearchBar(state.query, actions.onSearch, ::closeSearch) else Header(state, actions, onSearch = { searching = true })
+                if (!searching) PasteBox(
                     onLinks = actions.onLinksPasted,
                     onSearch = actions.onSearchWeb,
                     modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
@@ -207,7 +231,7 @@ fun DownloadsScreen(
                 onRefresh = actions.onRefresh,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
             ) {
-                DownloadList(state, actions, selectedRowKey)
+                DownloadList(state, actions, selectedRowKey, openFile)
             }
         }
         if (!sharedHost) {
@@ -217,12 +241,58 @@ fun DownloadsScreen(
 }
 
 @Composable
-private fun Header() {
-    Text(
-        stringResource(R.string.downloads_title),
-        style = MaterialTheme.typography.titleLarge,
-        modifier = Modifier.padding(horizontal = 16.dp).heightIn(min = 48.dp).padding(top = 12.dp)
-            .semantics { heading() },
+private fun Header(state: DownloadsUiState, actions: DownloadsActions, onSearch: () -> Unit) {
+    val context = LocalContext.current
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 16.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        BrandMark(Modifier.padding(end = 12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                stringResource(R.string.downloads_title),
+                style = MaterialTheme.typography.titleLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.semantics { heading() },
+            )
+            if (state.totalSpeed > 0) {
+                val speed = speedText(context, state.totalSpeed)
+                val spoken = stringResource(R.string.downloads_total_speed, speed)
+                Text(
+                    speed, style = MonoNumbers, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.semantics { contentDescription = spoken },
+                )
+            }
+        }
+        state.allAction?.let { a ->
+            IconButton(onClick = { actions.onAll(a) }) {
+                Icon(actionIcon(a), contentDescription = stringResource(if (a == RowAction.Pause) R.string.pc_pause_all else R.string.pc_resume_all))
+            }
+        }
+        if (state.totalRows > 0) {
+            IconButton(onClick = onSearch) {
+                Icon(DownloadIcons.Search, contentDescription = stringResource(R.string.search_downloads))
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchBar(query: String, onQuery: (String) -> Unit, onClose: () -> Unit) {
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    OutlinedTextField(
+        value = query,
+        onValueChange = onQuery,
+        placeholder = { Text(stringResource(R.string.search_downloads)) },
+        singleLine = true,
+        leadingIcon = { Icon(DownloadIcons.Search, contentDescription = null) },
+        trailingIcon = {
+            IconButton(onClick = onClose) { Icon(DownloadIcons.Close, contentDescription = stringResource(R.string.search_close)) }
+        },
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).focusRequester(focus),
     )
 }
 
@@ -267,11 +337,16 @@ private fun FilterRow(state: DownloadsUiState, actions: DownloadsActions) {
             val f = DeviceFilter.Pc(pc.pcId)
             Chip(pc.name, f in state.devices) { actions.onToggleDevice(f) }
         }
-        item { Chip(stringResource(R.string.chip_active), StateFilter.Active in state.states) { actions.onToggleState(StateFilter.Active) } }
-        item { Chip(stringResource(R.string.chip_done), StateFilter.Done in state.states) { actions.onToggleState(StateFilter.Done) } }
-        item { Chip(stringResource(R.string.chip_failed), StateFilter.Failed in state.states) { actions.onToggleState(StateFilter.Failed) } }
+        item { Chip(counted(R.string.chip_active, state.counts[StateFilter.Active]), StateFilter.Active in state.states) { actions.onToggleState(StateFilter.Active) } }
+        item { Chip(counted(R.string.chip_done, state.counts[StateFilter.Done]), StateFilter.Done in state.states) { actions.onToggleState(StateFilter.Done) } }
+        item { Chip(counted(R.string.chip_failed, state.counts[StateFilter.Failed]), StateFilter.Failed in state.states) { actions.onToggleState(StateFilter.Failed) } }
     }
 }
+
+/** "Active 2": the number says what a tap would show; nothing to show, no number. */
+@Composable
+private fun counted(@StringRes label: Int, count: Int?): String =
+    stringResource(label) + if (count != null && count > 0) " " + NumberFormat.getIntegerInstance().format(count) else ""
 
 @Composable
 private fun Chip(label: String, selected: Boolean, onClick: () -> Unit) {
@@ -286,7 +361,7 @@ private fun Chip(label: String, selected: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun DownloadList(state: DownloadsUiState, actions: DownloadsActions, selectedRowKey: String?) {
+private fun DownloadList(state: DownloadsUiState, actions: DownloadsActions, selectedRowKey: String?, onOpenFile: (DownloadRow) -> Unit) {
     val context = LocalContext.current
     // Checked again on every resume, since the user may turn notifications on or off in system settings.
     var notificationsOff by remember { mutableStateOf(false) }
@@ -321,9 +396,9 @@ private fun DownloadList(state: DownloadsUiState, actions: DownloadsActions, sel
         when {
             state.totalRows == 0 -> item(key = "empty") { EmptyState(actions) }
             state.rows.isEmpty() -> item(key = "nomatch") {
-                Column(Modifier.fillMaxWidth().padding(vertical = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(Modifier.fillMaxWidth().padding(vertical = 16.dp)) {
                     Text(stringResource(R.string.downloads_no_match), style = MaterialTheme.typography.bodyLarge)
-                    TextButton(onClick = actions.onClearFilters, modifier = Modifier.heightIn(min = 48.dp)) {
+                    OutlinedButton(onClick = actions.onClearFilters, modifier = Modifier.heightIn(min = 48.dp)) {
                         Text(stringResource(R.string.downloads_clear_filters))
                     }
                 }
@@ -337,6 +412,7 @@ private fun DownloadList(state: DownloadsUiState, actions: DownloadsActions, sel
                     onClick = { if (state.selecting) actions.onToggleSelect(row.key) else actions.onOpen(row) },
                     onLongClick = { actions.onToggleSelect(row.key) },
                     onAction = { actions.onRowAction(row, it) },
+                    onOpenFile = { onOpenFile(row) },
                 )
             }
         }
@@ -357,7 +433,7 @@ private val RUNNING = setOf(
 @Composable
 private fun NotificationsOffBanner() {
     val context = LocalContext.current
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+    Panel {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
                 stringResource(R.string.notify_off_title),
@@ -380,7 +456,7 @@ private fun NotificationsOffBanner() {
 
 @Composable
 private fun OutboxBanner(pending: Int, failed: List<OutboxItem>, onDismiss: (Long) -> Unit) {
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+    Panel {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             if (pending > 0) {
                 Text(
@@ -420,6 +496,7 @@ fun DownloadRowItem(
     onLongClick: () -> Unit,
     onAction: (RowAction) -> Unit,
     modifier: Modifier = Modifier,
+    onOpenFile: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val currentRow by rememberUpdatedState(row)
@@ -468,6 +545,7 @@ fun DownloadRowItem(
         }
         Card(
             colors = CardDefaults.cardColors(containerColor = container),
+            border = BorderStroke(1.dp, if (selected || highlighted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
             modifier = Modifier
                 .fillMaxWidth()
                 .graphicsLayer { alpha = if (row.offline) 0.6f else 1f }
@@ -485,7 +563,7 @@ fun DownloadRowItem(
                     }
                 },
         ) {
-            RowBody(row, selected, if (selecting) null else onAction)
+            RowBody(row, selected, if (selecting) null else onAction, onOpenFile)
         }
     }
 }
@@ -502,28 +580,34 @@ private fun actionLabelPlain(context: android.content.Context, a: RowAction): St
 )
 
 @Composable
-private fun RowBody(row: DownloadRow, selected: Boolean, onAction: ((RowAction) -> Unit)? = null) {
+private fun RowBody(row: DownloadRow, selected: Boolean, onAction: ((RowAction) -> Unit)? = null, onOpenFile: () -> Unit = {}) {
     val context = LocalContext.current
     val statusStrings = AndroidStatusStrings(context)
-    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            if (selected) {
-                Icon(DownloadIcons.Check, contentDescription = null, modifier = Modifier.padding(end = 8.dp).size(20.dp))
-            }
-            Text(
-                row.name,
-                style = MaterialTheme.typography.titleMedium,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
+    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Icon(
+                if (selected) DownloadIcons.Check else kindIcon(row.kind),
+                contentDescription = null,
+                tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(24.dp),
             )
-        }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            DeviceBadge(row.device)
-            Text(statusText(row, statusStrings), style = MaterialTheme.typography.labelMedium)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(row.name, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    StateText(statusText(row, statusStrings), stateColor(row.status))
+                    if (row.status == RowStatus.Done && row.total != null && row.total > 0) {
+                        Text(sizeText(context, row.total), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    DeviceBadge(row.device)
+                }
+            }
+            if (onAction != null) RowButton(row, onAction, onOpenFile)
         }
         if (row.status == RowStatus.Downloading || row.status == RowStatus.Paused || row.status == RowStatus.Queued || row.waiting) {
-            RowProgress(row, Modifier.fillMaxWidth())
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                RowProgress(row, Modifier.weight(1f))
+                row.progress?.let { Text(NumberFormat.getPercentInstance().format(it.toDouble()), style = MonoNumbers) }
+            }
             // Size, speed and time left, separated by dots: with a plain gap they read as one run of numbers.
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 val counted = if (row.total != null && row.total > 0) {
@@ -542,8 +626,6 @@ private fun RowBody(row: DownloadRow, selected: Boolean, onAction: ((RowAction) 
                     Text(part, style = MonoNumbers, color = muted)
                 }
             }
-        } else if (row.status == RowStatus.Done && row.total != null && row.total > 0) {
-            Text(sizeText(context, row.total), style = MonoNumbers)
         }
         row.notice?.let {
             Text(localizedEngineMessage(it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -556,5 +638,17 @@ private fun RowBody(row: DownloadRow, selected: Boolean, onAction: ((RowAction) 
         if (row.offline) {
             Text(lastSeenText(context, row), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+    }
+}
+
+/** The one thing most wanted from this row, in reach of a thumb: pause, resume, retry, or open the finished file. */
+@Composable
+private fun RowButton(row: DownloadRow, onAction: (RowAction) -> Unit, onOpenFile: () -> Unit) {
+    val action = row.swipeStartAction
+    val open = row.isPhone && row.status == RowStatus.Done && row.fileUri != null
+    if (action == null && !open) return
+    val label = if (action != null) actionLabel(action) else stringResource(R.string.action_open_file)
+    IconButton(onClick = { if (action != null) onAction(action) else onOpenFile() }) {
+        Icon(if (action != null) actionIcon(action) else DownloadIcons.Open, contentDescription = "$label, ${row.name}")
     }
 }

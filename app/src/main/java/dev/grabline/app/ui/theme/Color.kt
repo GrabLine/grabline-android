@@ -20,7 +20,7 @@ object GrabLineColors {
     val DarkOnBackground = Color(0xFFE8EEF8)
     val DarkOnSurfaceVariant = Color(0xFFA4B0C4)
     /** Selected rows, the active tab's pill, selected chips. */
-    val DarkSelected = Color(0xFF172846)
+    val DarkSelected = Color(0xFF14284F)
     val DarkPrimary = Blue
     val DarkOnPrimary = Color(0xFFFFFFFF)
     /** The accent as small text: the brand blue itself is only 3.8:1 on the dark background. */
@@ -33,10 +33,21 @@ object GrabLineColors {
     val LightSurfaceHigh = Color(0xFFEAEEF4)
     val LightOutline = Color(0xFFDBE0EA)
     val LightOnBackground = Color(0xFF161B24)
-    val LightOnSurfaceVariant = Color(0xFF5A6473)
-    val LightSelected = Color(0xFFDFE8FC)
+    val LightOnSurfaceVariant = Color(0xFF4B5563)
+    val LightSelected = Color(0xFFE4EDFD)
     val LightPrimary = Blue
     val LightOnPrimary = Color(0xFFFFFFFF)
     /** The accent as small text on the light background (6.7:1). */
     val LightAccentText = BlueHover
+
+    // Download states, the desktop app's own (st_* in app/ui/design.py). Always shown with the word.
+    val DarkWaiting = Color(0xFF6B93E8)
+    val DarkPaused = Color(0xFF8B95A7)
+    val DarkDone = Color(0xFF3FB950)
+    /** A shade lighter than the desktop's #F85149, which is 4.3:1 on a selected card. */
+    val DarkFailed = Color(0xFFFF6A61)
+    val LightWaiting = Color(0xFF4566AB)
+    val LightPaused = Color(0xFF636973)
+    val LightDone = Color(0xFF17783F)
+    val LightFailed = Color(0xFFCF222E)
 }

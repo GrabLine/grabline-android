@@ -1,11 +1,16 @@
 package dev.grabline.app.ui.settings
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -15,8 +20,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Slider
-import androidx.compose.material3.Switch
+import androidx.compose.material3.SliderDefaults
+import dev.grabline.app.ui.theme.Switch
 import androidx.compose.material3.Text
 import dev.grabline.app.ui.theme.TextButton
 import androidx.compose.runtime.Composable
@@ -27,40 +34,32 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import dev.grabline.app.R
+import dev.grabline.app.ui.common.Panel
+import dev.grabline.app.ui.common.SectionTitle
 import dev.grabline.app.ui.theme.MonoNumbers
-import dev.grabline.app.ui.theme.accentText
 import kotlin.math.roundToInt
 
 private val RowMinHeight = 56.dp
 private val RowPadding = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
 
+/** A named group of rows in one bordered card. */
 @Composable
 fun SettingsGroup(title: String, note: String? = null, content: @Composable () -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(top = 16.dp)) {
-        Text(
-            title,
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.accentText,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).semantics { heading() },
-        )
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SectionTitle(title)
         if (note != null) {
-            Text(
-                note,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 4.dp),
-            )
+            Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        content()
+        Panel { content() }
     }
 }
 
@@ -159,6 +158,7 @@ fun SwitchRow(
 }
 
 /** A labelled slider over an integer range; the value is shown in the mono face. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SliderRow(
     title: String,
@@ -175,6 +175,13 @@ fun SliderRow(
             // Locale digits, like the sizes elsewhere (Arabic-Indic in Arabic).
             Text(java.text.NumberFormat.getIntegerInstance().format(dragging.roundToInt()), style = MonoNumbers)
         }
+        // One value in a small range needs no tick marks: the number above says it.
+        val colors = SliderDefaults.colors(
+            activeTrackColor = MaterialTheme.colorScheme.primaryContainer,
+            inactiveTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            activeTickColor = Color.Transparent,
+            inactiveTickColor = Color.Transparent,
+        )
         Slider(
             value = dragging,
             onValueChange = { dragging = it },
@@ -182,6 +189,11 @@ fun SliderRow(
             valueRange = range.first.toFloat()..range.last.toFloat(),
             steps = (range.last - range.first - 1).coerceAtLeast(0),
             enabled = enabled,
+            colors = colors,
+            thumb = { Box(Modifier.size(20.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape)) },
+            track = {
+                SliderDefaults.Track(it, Modifier.height(4.dp), colors = colors, drawStopIndicator = null, thumbTrackGapSize = 0.dp)
+            },
             modifier = Modifier
                 .heightIn(min = 48.dp)
                 .semantics { contentDescription = title; stateDescription = java.text.NumberFormat.getIntegerInstance().format(dragging.roundToInt()) },

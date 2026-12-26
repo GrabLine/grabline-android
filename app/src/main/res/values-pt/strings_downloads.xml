@@ -4,7 +4,7 @@
     <string name="chip_all">Todos</string>
     <string name="chip_phone">Celular</string>
     <string name="chip_active">Ativos</string>
-    <string name="chip_done">Concluído</string>
+    <string name="chip_done">Concluídos</string>
     <string name="chip_failed">Falharam</string>
     <string name="filters_description">Filtrar downloads</string>
     <string name="status_queued">Na fila</string>

@@ -293,17 +293,17 @@ class AccessibilityTest {
         return badge.boundsInRoot.left to status.boundsInRoot.left
     }
 
-    @Test fun rtl_downloadsRowBadgeSitsOnTheRight() {
+    @Test fun rtl_downloadsRowReadsFromTheRight() {
         val (badgeLeft, statusLeft) = badgeAndStatusLeft(LayoutDirection.Rtl)
-        // First in reading order, so with right-to-left it is the right-most item of its line.
-        assertTrue("badge ($badgeLeft) should be right of the status ($statusLeft)", badgeLeft > statusLeft)
+        // The status comes first in reading order, so with right-to-left it is the right-most item of its line.
+        assertTrue("status ($statusLeft) should be right of the badge ($badgeLeft)", statusLeft > badgeLeft)
         val rootWidth = compose.onRoot().fetchSemanticsNode().boundsInRoot.width
-        assertTrue("badge should hug the right edge", badgeLeft > rootWidth / 2)
+        assertTrue("status should hug the right edge", statusLeft > rootWidth / 2)
     }
 
-    @Test fun ltr_downloadsRowBadgeSitsOnTheLeft() {
+    @Test fun ltr_downloadsRowReadsFromTheLeft() {
         val (badgeLeft, statusLeft) = badgeAndStatusLeft(LayoutDirection.Ltr)
-        assertTrue("badge ($badgeLeft) should be left of the status ($statusLeft)", badgeLeft < statusLeft)
+        assertTrue("status ($statusLeft) should be left of the badge ($badgeLeft)", statusLeft < badgeLeft)
         assertNotEquals(0f, statusLeft)
     }
 

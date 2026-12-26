@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="stats_title">Статистика</string>
+    <string name="stats_today">Сегодня</string>
+    <string name="stats_week">На этой неделе</string>
+    <string name="stats_month">В этом месяце</string>
+    <string name="stats_files">Файлы</string>
+    <string name="stats_downloaded">Загружено</string>
+    <string name="search_downloads">Поиск загрузок</string>
+    <string name="files_video">Видео</string>
+    <string name="files_audio">Аудио</string>
+    <string name="files_images">Изображения</string>
+    <string name="files_documents">Документы</string>
+    <string name="files_archives">Архивы</string>
+    <string name="files_programs">Программы</string>
+    <string name="files_torrents">Торренты</string>
+    <string name="search_close">Закрыть поиск</string>
+    <string name="downloads_total_speed">Общая скорость %1$s</string>
+    <string name="stats_summary">Что скачал этот телефон</string>
+    <string name="stats_note">Считаются завершённые загрузки, которые ещё есть в списке на этом телефоне.</string>
+    <string name="stats_none">Пока ничего не завершено. Здесь появится ваша первая загрузка.</string>
+    <string name="stats_all">Всё в списке</string>
+    <string name="stats_kinds">По типу файлов</string>
+</resources>

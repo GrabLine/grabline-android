@@ -4,7 +4,7 @@
     <string name="chip_all">سب </string>
     <string name="chip_phone">فون</string>
     <string name="chip_active">فعال</string>
-    <string name="chip_done">ہو گیا</string>
+    <string name="chip_done">مکمل</string>
     <string name="chip_failed">ناکام</string>
     <string name="filters_description">ڈاؤن لوڈ فلٹر کریں</string>
     <string name="status_queued">قطار لگائی گئی</string>
@@ -13,7 +13,7 @@
     <string name="status_waiting_network">نیٹ ورک کا انتظار</string>
     <string name="status_waiting_wifi">وائی فائی کا انتظار</string>
     <string name="status_waiting_charging">چارجنگ کا انتظار</string>
-    <string name="status_done">ہو گیا</string>
+    <string name="status_done">مکمل</string>
     <string name="status_failed">ناکام: %1$s</string>
     <string name="status_failed_plain">ناکام</string>
     <string name="status_cancelled">منسوخ</string>

@@ -14,14 +14,16 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.clickable
 import androidx.compose.material3.AlertDialog
-import dev.grabline.app.format.ByteText
 import dev.grabline.app.ui.theme.Button
-import androidx.compose.material3.HorizontalDivider
+import dev.grabline.app.ui.common.Panel
+import dev.grabline.app.ui.common.SectionTitle
+import dev.grabline.app.ui.common.StateText
+import dev.grabline.app.ui.devices.pcStateColor
 import androidx.compose.material3.MaterialTheme
 import dev.grabline.app.ui.theme.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Switch
+import dev.grabline.app.ui.theme.Switch
 import androidx.compose.material3.Text
 import dev.grabline.app.ui.theme.TextButton
 import androidx.compose.runtime.Composable
@@ -29,6 +31,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -105,10 +108,9 @@ fun PcScreen(
             }
             return@Column
         }
-        Text(
-            stringResource(state.status.labelRes()),
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+        StateText(
+            stringResource(state.status.labelRes()), pcStateColor(state.status),
+            Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp),
         )
         state.message?.let {
             Text(localizedEngineMessage(it), color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
@@ -122,10 +124,9 @@ fun PcScreen(
             OutlinedButton(onRetry, Modifier.padding(16.dp).heightIn(min = 48.dp)) { Text(stringResource(R.string.pc_retry)) }
         }
 
-        TextButton(onOpenEditAddress, Modifier.padding(horizontal = 8.dp).heightIn(min = 48.dp)) {
+        TextButton(onOpenEditAddress, Modifier.padding(start = 8.dp, end = 8.dp, top = 16.dp).heightIn(min = 48.dp)) {
             Text(stringResource(R.string.pc_edit_address))
         }
-        HorizontalDivider(Modifier.padding(vertical = 16.dp))
         TextButton(onAskUnpair, Modifier.padding(horizontal = 8.dp).heightIn(min = 48.dp)) {
             Text(stringResource(R.string.pc_remove), color = MaterialTheme.colorScheme.error)
         }
@@ -165,33 +166,31 @@ private fun OnlineSection(state: PcUiState, onPauseResume: () -> Unit, onOpenCap
             Text(stringResource(if (paused) R.string.pc_resume_all else R.string.pc_pause_all))
         }
     }
-    HorizontalDivider(Modifier.padding(vertical = 12.dp))
-    SettingRow(
-        stringResource(R.string.pc_speed_cap),
-        global?.speedLimit?.let { speedText(it) } ?: stringResource(R.string.pc_speed_cap_off),
-        onOpenCap,
-    )
-    val defaultName = state.pc?.defaultQueueId?.let { id -> state.queues.firstOrNull { it.id == id.toLong() }?.name }
-    SettingRow(stringResource(R.string.pc_default_queue), defaultName ?: stringResource(R.string.pc_default_queue_none), onOpenQueue)
-    HorizontalDivider(Modifier.padding(vertical = 12.dp))
-    Text(
-        stringResource(R.string.pc_queues),
-        style = MaterialTheme.typography.titleMedium,
-        modifier = Modifier.padding(horizontal = 16.dp).semantics { heading() },
-    )
-    if (state.queues.isEmpty()) {
-        Text(stringResource(R.string.pc_queues_none), Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-    } else {
-        state.queues.forEach { q ->
-            val s = stringResource(if (q.paused) R.string.pc_queue_paused else R.string.pc_queue_running)
-            val cd = stringResource(R.string.pc_queue_row, q.name, s)
-            Row(
-                Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 16.dp).semantics(mergeDescendants = true) { contentDescription = cd },
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text(q.name, Modifier.weight(1f))
-                Text(s, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Panel(Modifier.padding(horizontal = 16.dp).padding(top = 16.dp)) {
+        SettingRow(
+            stringResource(R.string.pc_speed_cap),
+            global?.speedLimit?.let { speedText(it) } ?: stringResource(R.string.pc_speed_cap_off),
+            onOpenCap,
+        )
+        val defaultName = state.pc?.defaultQueueId?.let { id -> state.queues.firstOrNull { it.id == id.toLong() }?.name }
+        SettingRow(stringResource(R.string.pc_default_queue), defaultName ?: stringResource(R.string.pc_default_queue_none), onOpenQueue)
+    }
+    SectionTitle(stringResource(R.string.pc_queues), Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 8.dp))
+    Panel(Modifier.padding(horizontal = 16.dp)) {
+        if (state.queues.isEmpty()) {
+            Text(stringResource(R.string.pc_queues_none), Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        } else {
+            state.queues.forEach { q ->
+                val s = stringResource(if (q.paused) R.string.pc_queue_paused else R.string.pc_queue_running)
+                val cd = stringResource(R.string.pc_queue_row, q.name, s)
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 16.dp).semantics(mergeDescendants = true) { contentDescription = cd },
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(q.name, Modifier.weight(1f))
+                    Text(s, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
         }
     }
@@ -220,11 +219,7 @@ private fun SettingRow(title: String, value: String, onClick: () -> Unit) {
 @Composable
 private fun OfflineTips(onRetry: () -> Unit) {
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(
-            stringResource(R.string.pc_offline_tips_title),
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.semantics { heading() },
-        )
+        SectionTitle(stringResource(R.string.pc_offline_tips_title))
         Text("• " + stringResource(R.string.pc_tip_wifi))
         Text("• " + stringResource(R.string.pc_tip_awake))
         Text("• " + stringResource(R.string.pc_tip_running))
@@ -344,6 +339,8 @@ private fun QueueChoice(label: String, selected: Boolean, onClick: () -> Unit) {
 }
 
 // Same text as the PC's own window shows for these figures.
-private fun sizeText(bytes: Long): String = ByteText.size(bytes)
+@Composable
+private fun sizeText(bytes: Long): String = dev.grabline.app.ui.downloads.sizeText(LocalContext.current, bytes)
 
-private fun speedText(bytesPerSecond: Long): String = ByteText.speed(bytesPerSecond)
+@Composable
+private fun speedText(bytesPerSecond: Long): String = dev.grabline.app.ui.downloads.speedText(LocalContext.current, bytesPerSecond)

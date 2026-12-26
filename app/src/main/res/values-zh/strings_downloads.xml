@@ -4,7 +4,7 @@
     <string name="chip_all">全部</string>
     <string name="chip_phone">手机</string>
     <string name="chip_active">进行中</string>
-    <string name="chip_done">完成</string>
+    <string name="chip_done">已完成</string>
     <string name="chip_failed">失败</string>
     <string name="filters_description">筛选下载</string>
     <string name="status_queued">排队中</string>
@@ -13,7 +13,7 @@
     <string name="status_waiting_network">正在等待网络</string>
     <string name="status_waiting_wifi">正在等待 Wi-Fi</string>
     <string name="status_waiting_charging">正在等待充电</string>
-    <string name="status_done">完成</string>
+    <string name="status_done">已完成</string>
     <string name="status_failed">失败：%1$s</string>
     <string name="status_failed_plain">失败</string>
     <string name="status_cancelled">已取消</string>

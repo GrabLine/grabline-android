@@ -79,6 +79,7 @@ with host `127.0.0.1` (`scripts/e2e/run_e2e.py --reverse`).
 | QA-42 | Font size 200% and largest display size | No clipped or overlapping text |
 | QA-45 | On a tablet or foldable: fold, unfold, rotate | Two-pane layout; the selection is kept |
 | QA-46 | Switch the phone to Arabic | The whole layout is mirrored; sizes and dates use Arabic format |
+| Downloads list | With one download running, one finished and one failed, use the button on each row, the search and **Pause all** | Pause, open and retry work; the search finds by name; everything pauses and resumes |
 | Browser, file | Open a site with a file in **Browser** and tap the file | The Add sheet shows the right name; the file completes and opens |
 | Browser, video | Open a YouTube video in **Browser** and tap **Download** | The qualities appear; the video plays |
 | Browser, sign-in | Sign in to a site yourself in **Browser**, then download something only members see | It downloads on the phone |

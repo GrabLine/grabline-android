@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="stats_title">İstatistikler</string>
+    <string name="stats_today">Bugün</string>
+    <string name="stats_week">Bu hafta</string>
+    <string name="stats_month">Bu ay</string>
+    <string name="stats_files">Dosyalar</string>
+    <string name="stats_downloaded">İndirildi</string>
+    <string name="search_downloads">İndirmelerde ara</string>
+    <string name="files_video">Video</string>
+    <string name="files_audio">Ses</string>
+    <string name="files_images">Görüntüler</string>
+    <string name="files_documents">Belgeler</string>
+    <string name="files_archives">Arşivler</string>
+    <string name="files_programs">Programlar</string>
+    <string name="files_torrents">Torrentler</string>
+    <string name="search_close">Aramayı kapat</string>
+    <string name="downloads_total_speed">Toplam hız %1$s</string>
+    <string name="stats_summary">Bu telefonun indirdikleri</string>
+    <string name="stats_note">Bu telefondaki listede hâlâ duran tamamlanmış indirmeleri sayar.</string>
+    <string name="stats_none">Henüz tamamlanan yok. İlk indirmeniz burada görünecek.</string>
+    <string name="stats_all">Listedekilerin tümü</string>
+    <string name="stats_kinds">Dosya türüne göre</string>
+</resources>

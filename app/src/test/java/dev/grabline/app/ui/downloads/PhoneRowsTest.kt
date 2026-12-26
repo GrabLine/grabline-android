@@ -55,6 +55,12 @@ class PhoneRowsTest {
         assertEquals("Done", text(PhoneJobStatus.COMPLETED))
     }
 
+    @Test fun finishedRowsDropTheResumeNotice() {
+        val notice = "This server can't resume; it will restart if interrupted"
+        assertNull(phoneRow(phoneJob(1, PhoneJobStatus.COMPLETED, notice = notice)).notice)
+        assertEquals(notice, phoneRow(phoneJob(1, PhoneJobStatus.DOWNLOADING, notice = notice)).notice)
+    }
+
     @Test fun phoneRowsJoinTheListWithNoticeAndStableKey() = runTest(dispatcher) {
         phone.jobsFlow.value = listOf(phoneJob(7, notice = "This server can't resume; it will restart if interrupted"))
         remote.jobsFlow.value = listOf(fakeJob("pc1", 7, "downloading"))

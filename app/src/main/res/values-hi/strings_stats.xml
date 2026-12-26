@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="stats_title">आँकड़े</string>
+    <string name="stats_today">आज</string>
+    <string name="stats_week">इस सप्ताह</string>
+    <string name="stats_month">इस महीने</string>
+    <string name="stats_files">फ़ाइलें</string>
+    <string name="stats_downloaded">डाउनलोड किया गया</string>
+    <string name="search_downloads">डाउनलोड खोजें</string>
+    <string name="files_video">वीडियो</string>
+    <string name="files_audio">ऑडियो</string>
+    <string name="files_images">छवियाँ</string>
+    <string name="files_documents">दस्तावेज़</string>
+    <string name="files_archives">संग्रह</string>
+    <string name="files_programs">प्रोग्राम</string>
+    <string name="files_torrents">टोरेंट</string>
+    <string name="search_close">खोज बंद करें</string>
+    <string name="downloads_total_speed">कुल गति %1$s</string>
+    <string name="stats_summary">इस फ़ोन ने क्या डाउनलोड किया</string>
+    <string name="stats_note">इस फ़ोन की सूची में मौजूद पूरे हो चुके डाउनलोड गिनता है।</string>
+    <string name="stats_none">अभी कुछ पूरा नहीं हुआ है। आपका पहला डाउनलोड यहाँ दिखेगा।</string>
+    <string name="stats_all">सूची में सभी</string>
+    <string name="stats_kinds">फ़ाइल के प्रकार के अनुसार</string>
+</resources>

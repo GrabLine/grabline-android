@@ -2,7 +2,10 @@ package dev.grabline.app.ui.transfers
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import dev.grabline.app.ui.common.PageTitle
+import dev.grabline.app.ui.common.Panel
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -59,17 +62,13 @@ fun TransfersScreen(rows: List<DownloadRow>, onCancel: (Long) -> Unit, modifier:
     val noApp = stringResource(R.string.file_no_app)
     val statuses = remember(context) { AndroidStatusStrings(context) }
     Column(modifier.fillMaxSize()) {
-        Text(
-            stringResource(R.string.transfers_title),
-            style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.padding(16.dp).semantics { heading() },
-        )
+        PageTitle(stringResource(R.string.transfers_title))
         if (rows.isEmpty()) {
             Text(stringResource(R.string.transfers_empty), modifier = Modifier.padding(horizontal = 16.dp))
         }
-        LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(rows, key = { it.key }) { row ->
-                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Panel { Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(row.name, style = MaterialTheme.typography.titleMedium)
                     val status = statusText(row, statuses)
                     val sizes = row.total?.takeIf { it > 0 }
@@ -101,7 +100,7 @@ fun TransfersScreen(rows: List<DownloadRow>, onCancel: (Long) -> Unit, modifier:
                             ) { Text(stringResource(R.string.transfers_open)) }
                         }
                     }
-                }
+                } }
             }
         }
         if (!sharedHost) SnackbarHost(host, Modifier.padding(8.dp))

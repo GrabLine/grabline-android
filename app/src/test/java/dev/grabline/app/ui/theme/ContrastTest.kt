@@ -63,4 +63,13 @@ class ContrastTest {
         check("light onPrimaryContainer/primaryContainer", s.onPrimaryContainer, s.primaryContainer)
         checkLarge("light primaryContainer/background (UI, 3:1)", s.primaryContainer, s.background)
     }
+
+    /** The state words are small text on the page, on a card and on a selected card. */
+    @Test
+    fun stateColours() {
+        for ((name, s) in listOf("dark" to GrabLineDarkScheme, "light" to GrabLineLightScheme)) {
+            val states = listOf("waiting" to s.stateWaiting, "paused" to s.statePaused, "done" to s.stateDone, "failed" to s.stateFailed, "error" to s.error)
+            for ((state, colour) in states) for (bg in listOf(s.background, s.surface, s.secondaryContainer)) check("$name $state", colour, bg)
+        }
+    }
 }

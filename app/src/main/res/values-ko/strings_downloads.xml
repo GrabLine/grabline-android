@@ -4,7 +4,7 @@
     <string name="chip_all">전체</string>
     <string name="chip_phone">휴대폰</string>
     <string name="chip_active">진행 중</string>
-    <string name="chip_done">완료</string>
+    <string name="chip_done">완료됨</string>
     <string name="chip_failed">실패</string>
     <string name="filters_description">다운로드 필터</string>
     <string name="status_queued">대기 중</string>

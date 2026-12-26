@@ -4,7 +4,7 @@
     <string name="chip_all">Все</string>
     <string name="chip_phone">Телефон</string>
     <string name="chip_active">Активные</string>
-    <string name="chip_done">Готово</string>
+    <string name="chip_done">Завершённые</string>
     <string name="chip_failed">Ошибки</string>
     <string name="filters_description">Фильтр загрузок</string>
     <string name="status_queued">В очереди</string>
@@ -13,7 +13,7 @@
     <string name="status_waiting_network">Ожидание сети</string>
     <string name="status_waiting_wifi">Ожидание Wi-Fi</string>
     <string name="status_waiting_charging">Ожидание зарядки</string>
-    <string name="status_done">Готово</string>
+    <string name="status_done">Завершено</string>
     <string name="status_failed">Ошибка: %1$s</string>
     <string name="status_failed_plain">Ошибки</string>
     <string name="status_cancelled">Отменено</string>

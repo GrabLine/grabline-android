@@ -1,6 +1,7 @@
 package dev.grabline.app.ui.downloads
 
 import dev.grabline.app.data.PcJobWithPc
+import dev.grabline.app.engine.EngineText
 import dev.grabline.app.engine.PhoneJob
 import dev.grabline.app.engine.PhoneJobStatus
 import dev.grabline.app.remote.connection.PcLinkState
@@ -131,7 +132,8 @@ fun phoneRow(j: PhoneJob) = DownloadRow(
     speed = j.speed,
     etaSeconds = j.etaSeconds,
     error = j.error,
-    notice = j.notice?.takeIf { it.isNotBlank() },
+    // How a file could be fetched no longer matters once it is here.
+    notice = j.notice?.takeIf { it.isNotBlank() && !(j.status == PhoneJobStatus.COMPLETED && it == EngineText.NO_RESUME) },
     connections = j.connections,
     fileUri = j.fileUri,
     isTransfer = j.isTransfer,
@@ -213,6 +215,30 @@ fun DownloadRow.matches(devices: Set<DeviceFilter>, states: Set<StateFilter>): B
     }
     return deviceOk && (states.isEmpty() || states.any { it.matches(status) })
 }
+
+/** The words typed into the search box, against the name and the address. */
+fun DownloadRow.matchesText(query: String): Boolean {
+    val q = query.trim()
+    return q.isEmpty() || name.contains(q, ignoreCase = true) || url.contains(q, ignoreCase = true)
+}
+
+/** What a file is, from its name: the same groups as the desktop app (type_icon_name in app/ui/icons.py). */
+enum class FileKind {
+    Video, Audio, Image, Document, Archive, Program, Torrent;
+
+    companion object {
+        private val byExtension = mapOf(
+            Video to "mp4 mkv webm mov avi m4v 3gp ts", Audio to "mp3 m4a flac wav ogg opus m4b aac",
+            Image to "jpg jpeg png gif webp heic svg bmp", Archive to "zip rar 7z tar gz xz bz2 zst",
+            Program to "exe msi dmg deb appimage iso apk apks xapk", Torrent to "torrent",
+        ).flatMap { (kind, all) -> all.split(' ').map { it to kind } }.toMap()
+
+        fun of(name: String): FileKind =
+            if (name.startsWith("magnet:")) Torrent else byExtension[name.substringAfterLast('.', "").lowercase()] ?: Document
+    }
+}
+
+val DownloadRow.kind: FileKind get() = if (torrent != null) FileKind.Torrent else FileKind.of(name)
 
 /** Plain-words status; the Android version reads strings_downloads.xml. */
 interface StatusStrings {

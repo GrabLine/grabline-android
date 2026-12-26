@@ -4,7 +4,7 @@
     <string name="chip_all">Tutti</string>
     <string name="chip_phone">Telefono</string>
     <string name="chip_active">Attivi</string>
-    <string name="chip_done">Fatto</string>
+    <string name="chip_done">Completati</string>
     <string name="chip_failed">Non riusciti</string>
     <string name="filters_description">Filtra i download</string>
     <string name="status_queued">In coda</string>
@@ -13,7 +13,7 @@
     <string name="status_waiting_network">In attesa della rete</string>
     <string name="status_waiting_wifi">In attesa del Wi-Fi</string>
     <string name="status_waiting_charging">In attesa di ricarica</string>
-    <string name="status_done">Fatto</string>
+    <string name="status_done">Completato</string>
     <string name="status_failed">Non riuscito: %1$s</string>
     <string name="status_failed_plain">Non riusciti</string>
     <string name="status_cancelled">Annullato</string>

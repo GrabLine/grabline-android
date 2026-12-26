@@ -40,7 +40,7 @@ class DownloadsScreenTest {
     private fun startCancel() {
         remote.jobsFlow.value = listOf(fakeJob("pc1", 1, "downloading", downloaded = 1, total = 10, speed = 1))
         show()
-        compose.onNodeWithContentDescription("file1.zip", substring = true).performTouchInput { longClick() }
+        compose.onNodeWithContentDescription("file1.zip, On", substring = true).performTouchInput { longClick() }
         compose.onNodeWithContentDescription("Cancel").performClick()
     }
 
