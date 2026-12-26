@@ -69,6 +69,7 @@ internal object EngineMessages {
         add(TorrentText.NOT_A_TORRENT, R.string.msg_not_a_torrent)
         add(TorrentText.UNAVAILABLE, R.string.msg_torrents_unavailable)
         add(TorrentText.NO_PEERS_FILE, R.string.msg_torrent_not_saved)
+        add(TorrentText.ALREADY, R.string.msg_torrent_already)
 
         add(CloudText.UNAVAILABLE, R.string.msg_cloud_unavailable)
         add(CloudText.BAD_LINK, R.string.msg_cloud_bad_link)

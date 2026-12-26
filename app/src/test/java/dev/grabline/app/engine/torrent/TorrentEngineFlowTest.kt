@@ -284,4 +284,29 @@ class TorrentEngineFlowTest {
         assertFalse(storage.scratchDir(id).exists())
         assertTrue(storage.published.isEmpty())
     }
+
+    /** Seen on a phone: the same magnet added twice shared one library entry, and the second failed when the first finished. */
+    @Test fun aSecondDownloadOfTheSameTorrentLeavesTheFirstAlone() = runBlocking {
+        backend.finished = false
+        val first = engine.add(PhoneAddRequest(magnet)).id
+        val run = async(Dispatchers.IO) { engine.runUntilIdle() }
+        until("downloading") { db.phoneJobs().get(first)?.status == "DOWNLOADING" && backend.adds.isNotEmpty() }
+        val second = engine.add(PhoneAddRequest(magnet)).id
+        until("the second is turned down") { db.phoneJobs().get(second)?.status == "FAILED" }
+        assertEquals(TorrentText.ALREADY, job(second).error)
+        assertTrue("the first still has its torrent", backend.removed.isEmpty())
+        assertEquals("DOWNLOADING", db.phoneJobs().get(first)!!.status)
+        engine.cancel(second)
+        assertTrue(backend.removed.isEmpty())
+        run.cancel()
+    }
+
+    @Test fun theSameTorrentCanBeDownloadedAgainLater() = runBlocking {
+        val first = engine.add(PhoneAddRequest(magnet)).id
+        engine.runUntilIdle()
+        val second = engine.add(PhoneAddRequest(magnet)).id
+        engine.runUntilIdle()
+        assertEquals(PhoneJobStatus.COMPLETED, job(first).status)
+        assertEquals(job(second).error, PhoneJobStatus.COMPLETED, job(second).status)
+    }
 }

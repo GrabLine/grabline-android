@@ -29,6 +29,7 @@
     <string name="msg_not_a_torrent">Ce n\'est pas un fichier torrent, ou il est illisible</string>
     <string name="msg_torrents_unavailable">Les torrents ne sont pas disponibles sur ce téléphone</string>
     <string name="msg_torrent_not_saved">Les fichiers du torrent n\'ont pas pu être enregistrés. Réessayez</string>
+    <string name="msg_torrent_already">Ce torrent est déjà dans vos téléchargements</string>
     <string name="msg_cloud_unavailable">Les téléchargements depuis un serveur ne sont pas disponibles sur ce téléphone</string>
     <string name="msg_cloud_bad_link">Cela ne ressemble pas à un lien vers un fichier de serveur</string>
     <string name="msg_cloud_auth">Le serveur a refusé la connexion. Vérifiez le nom d\'utilisateur et le mot de passe dans « Paramètres &gt; Serveurs »</string>

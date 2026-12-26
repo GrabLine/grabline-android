@@ -4,6 +4,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -46,7 +47,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         val container = (application as GrabLineApp).container
         if (savedInstanceState == null) {
-            incoming.value = IntentLinkReader.read(this, intent)
+            readIncoming(intent)
             readOpenJob(intent)
         }
         setContent {
@@ -89,9 +90,19 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** Something shared without a link in it would otherwise just open the app and say nothing. */
+    private fun readIncoming(intent: Intent?) {
+        val request = IntentLinkReader.read(this, intent)
+        if (request != null) {
+            incoming.value = request
+        } else if (intent?.action == Intent.ACTION_SEND || intent?.action == Intent.ACTION_SEND_MULTIPLE) {
+            Toast.makeText(this, R.string.paste_no_link_found, Toast.LENGTH_LONG).show()
+        }
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        IntentLinkReader.read(this, intent)?.let { incoming.value = it }
+        readIncoming(intent)
         readOpenJob(intent)
     }
 

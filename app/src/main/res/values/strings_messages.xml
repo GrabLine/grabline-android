@@ -29,6 +29,7 @@
     <string name="msg_not_a_torrent">That isn\'t a torrent file, or it can\'t be read</string>
     <string name="msg_torrents_unavailable">Torrents aren\'t available on this phone</string>
     <string name="msg_torrent_not_saved">The torrent\'s files could not be saved. Try again</string>
+    <string name="msg_torrent_already">This torrent is already in your downloads</string>
     <string name="msg_cloud_unavailable">Server downloads aren\'t available on this phone</string>
     <string name="msg_cloud_bad_link">That doesn\'t look like a link to a server file</string>
     <string name="msg_cloud_auth">The server refused the login. Check the user name and password under Settings &gt; Servers</string>

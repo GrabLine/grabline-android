@@ -29,6 +29,7 @@
     <string name="msg_not_a_torrent">یہ ٹورنٹ فائل نہیں ہے، یا پڑھی نہیں جا سکتی</string>
     <string name="msg_torrents_unavailable">اس فون پر ٹورنٹس دستیاب نہیں ہیں</string>
     <string name="msg_torrent_not_saved">ٹورنٹ کی فائلیں محفوظ نہیں ہو سکیں۔ دوبارہ کوشش کریں</string>
+    <string name="msg_torrent_already">یہ ٹورنٹ پہلے سے آپ کے ڈاؤن لوڈز میں ہے</string>
     <string name="msg_cloud_unavailable">اس فون پر سرور ڈاؤن لوڈز دستیاب نہیں ہیں</string>
     <string name="msg_cloud_bad_link">یہ سرور کی فائل کے لنک جیسا نہیں لگتا</string>
     <string name="msg_cloud_auth">سرور نے لاگ اِن مسترد کر دیا۔ “ترتیبات &gt; سرورز” میں صارف نام اور پاس ورڈ چیک کریں</string>

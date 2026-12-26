@@ -29,6 +29,7 @@
     <string name="msg_not_a_torrent">यह टोरेंट फ़ाइल नहीं है, या पढ़ी नहीं जा सकती</string>
     <string name="msg_torrents_unavailable">इस फ़ोन पर टोरेंट उपलब्ध नहीं हैं</string>
     <string name="msg_torrent_not_saved">टोरेंट की फ़ाइलें सहेजी नहीं जा सकीं। दोबारा कोशिश करें</string>
+    <string name="msg_torrent_already">यह टोरेंट पहले से आपके डाउनलोड में है</string>
     <string name="msg_cloud_unavailable">इस फ़ोन पर सर्वर डाउनलोड उपलब्ध नहीं हैं</string>
     <string name="msg_cloud_bad_link">यह सर्वर की फ़ाइल के लिंक जैसा नहीं दिखता</string>
     <string name="msg_cloud_auth">सर्वर ने लॉगिन अस्वीकार कर दिया। “सेटिंग्स &gt; सर्वर” में यूज़र नाम और पासवर्ड जाँचें</string>

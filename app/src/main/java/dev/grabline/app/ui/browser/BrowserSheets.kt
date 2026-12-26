@@ -36,7 +36,9 @@ internal data class PageRow(val url: String, val title: String)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun BrowserSheet(@StringRes title: Int, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    // No dragging while it still slides open: Material would take the first tap as a drag.
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, sheetGesturesEnabled = !sheetState.isAnimationRunning) {
         Column(Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
             Text(
                 stringResource(title), style = MaterialTheme.typography.titleLarge,

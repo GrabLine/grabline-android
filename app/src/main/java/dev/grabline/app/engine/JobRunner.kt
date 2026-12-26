@@ -44,6 +44,8 @@ internal class Env(
     /** How long a runner out of retries waits for Android to report the network gone. */
     val networkGraceMs: Long = 3_000,
     val session: BrowserSession = BrowserSession.None,
+    /** Which job holds which torrent (by info hash): the library knows a torrent only once, however often it is added. */
+    val torrentOwners: MutableMap<String, Long> = HashMap(),
     val onSpeed: (Long, Long) -> Unit,
 )
 
@@ -209,7 +211,8 @@ internal class JobRunner(private val env: Env, private val id: Long, private val
             // Android reports a lost network a moment after the connections drop; wait for it.
             withTimeoutOrNull(env.networkGraceMs) { while (env.online()) delay(50) }
             if (!env.online()) throw Offline()
-            throw Permanent(EngineText.CONNECTION, keepScratch = true)
+            // A server that limits downloads also cuts connections; "check your network" would mislead then.
+            throw Permanent(if (state.pushbacksSeen.get() > 0) EngineText.PUSHBACK else EngineText.CONNECTION, keepScratch = true)
         }
         return n
     }
