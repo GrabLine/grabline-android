@@ -381,7 +381,13 @@ private fun ProblemPage(problem: PageProblem, onReload: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            stringResource(if (problem == PageProblem.CERTIFICATE) R.string.browser_bad_certificate else R.string.browser_page_stopped),
+            stringResource(
+                when (problem) {
+                    PageProblem.CERTIFICATE -> R.string.browser_bad_certificate
+                    PageProblem.STOPPED -> R.string.browser_page_stopped
+                    PageProblem.UNREACHABLE -> R.string.msg_cloud_unreachable
+                },
+            ),
             style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center,
         )
         Button(onClick = onReload, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.browser_reload)) }

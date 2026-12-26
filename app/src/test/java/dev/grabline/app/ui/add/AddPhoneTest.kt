@@ -148,6 +148,18 @@ class AddPhoneTest {
         assertFalse(s.canStart)
     }
 
+    @Test fun aDrmLinkAmongOthersIsLeftOutAndTheRestStart() {
+        val vm = vm(listOf(file, "https://www.netflix.com/watch/123", song))
+        val s = vm.await { it.canStart }
+        assertEquals("Netflix protects its media with DRM. GrabLine can't download it", s.skippedMessage)
+        assertEquals(null, s.blockedMessage)
+        assertFalse(s.notDownloadable)
+        assertEquals(2, s.phoneAddCount)
+        vm.startNow()
+        vm.await { it.sent != null }
+        assertEquals(listOf(file, song), phone.added.map { it.url })
+    }
+
     @Test fun extensionlessLinkProbedAsFileCanStartOnThePhone() {
         val link = "https://example.com/get/tool"
         val vm = probedVm(link, LinkProbe { true })

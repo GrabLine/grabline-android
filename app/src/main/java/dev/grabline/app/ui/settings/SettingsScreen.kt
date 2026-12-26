@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -93,6 +94,8 @@ fun SettingsScreen(
     val appContext = LocalContext.current
     val languageChange: (String) -> Unit = onLanguageChange ?: { applyAppLanguage(appContext, it) }
     var page by rememberSaveable { mutableStateOf(PAGE_MAIN) }
+    // Kept here, so coming back from a page returns to the same place in the list.
+    val scroll = rememberScrollState()
     BackHandler(enabled = page != PAGE_MAIN) {
         page = if (page == PAGE_LICENCES) PAGE_ABOUT else PAGE_MAIN
     }
@@ -111,7 +114,7 @@ fun SettingsScreen(
             HowToDownload(Modifier.padding(16.dp))
         }
         else -> SettingsMain(
-            settings, pcs, modifier, onPairPc, languageChange, crashLogDir,
+            settings, pcs, modifier, scroll, onPairPc, languageChange, crashLogDir,
             onRules = { page = PAGE_RULES },
             onAbout = { page = PAGE_ABOUT },
             onServers = { page = PAGE_SERVERS },
@@ -126,6 +129,7 @@ private fun SettingsMain(
     settings: AppSettings,
     pcs: List<PairedPc>,
     modifier: Modifier,
+    scroll: ScrollState,
     onPairPc: () -> Unit,
     onLanguageChange: (String) -> Unit,
     crashLogDir: File?,
@@ -216,7 +220,7 @@ private fun SettingsMain(
         crashLogDir?.listFiles { f -> f.isFile }?.sortedByDescending { it.lastModified() }.orEmpty()
     }
 
-    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
+    Column(modifier.fillMaxSize().verticalScroll(scroll).padding(bottom = 24.dp)) {
         PageTitle(stringResource(R.string.tab_settings))
 
         SettingsGroup(stringResource(R.string.group_where)) {

@@ -67,6 +67,44 @@ class BrowserRulesTest {
         assertEquals(listOf(MediaKind.VIDEO, MediaKind.AUDIO), f.found.map { it.kind })
     }
 
+    // ---- players of video sites inside a page ----
+
+    @Test fun embeddedPlayersLeadToTheirVideo() {
+        mapOf(
+            "https://www.youtube.com/embed/aqz-KE-bpKQ?autoplay=1&rel=0" to "https://www.youtube.com/watch?v=aqz-KE-bpKQ",
+            "https://www.youtube-nocookie.com/embed/aqz-KE-bpKQ" to "https://www.youtube.com/watch?v=aqz-KE-bpKQ",
+            "//youtube.com/embed/aqz-KE-bpKQ/" to "https://www.youtube.com/watch?v=aqz-KE-bpKQ",
+            "https://player.vimeo.com/video/76979871?h=8272103f6e&title=0" to "https://player.vimeo.com/video/76979871?h=8272103f6e",
+            "https://player.vimeo.com/video/76979871" to "https://player.vimeo.com/video/76979871",
+            "https://www.dailymotion.com/embed/video/x84sh87?mute=1" to "https://www.dailymotion.com/video/x84sh87",
+            "https://geo.dailymotion.com/player/xabc.html?video=x84sh87" to "https://www.dailymotion.com/video/x84sh87",
+        ).forEach { (player, video) -> assertEquals(player, video, EmbeddedPlayers.videoOf(player)) }
+    }
+
+    @Test fun otherFramesAreNoPlayers() {
+        listOf(
+            "https://www.youtube.com/embed/?enablejsapi=1", "https://www.youtube.com/embed/videoseries?list=PL1", "https://www.youtube.com/embed/live_stream?channel=UC1",
+            "https://www.youtube.com/watch?v=aqz-KE-bpKQ", "https://www.youtube.com/iframe_api", "https://notyoutube.com/embed/aqz-KE-bpKQ",
+            "https://player.vimeo.com/api/player.js", "https://geo.dailymotion.com/player.html?video=", "https://ads.example.com/embed/aqz-KE-bpKQ",
+            "about:blank", "",
+        ).forEach { assertNull(it, EmbeddedPlayers.videoOf(it)) }
+    }
+
+    @Test fun aPageWithPlayersOffersEachVideoOnce() {
+        val f = MediaFinder()
+        assertTrue(f.onRequest("https://www.youtube.com/embed/aqz-KE-bpKQ?autoplay=1"))
+        assertFalse("seen again in the page", f.onPlayer("https://www.youtube-nocookie.com/embed/aqz-KE-bpKQ"))
+        assertTrue("another video", f.onPlayer("https://www.youtube.com/embed/eRsGyueVLvQ"))
+        assertFalse(f.onPlayer("https://example.com/map"))
+        assertEquals(listOf("aqz-KE-bpKQ", "eRsGyueVLvQ"), f.found.map { it.url.substringAfter("v=") })
+        assertTrue(f.found.all { it.player })
+        assertEquals("told apart in the list", listOf("youtube.com (1)", "youtube.com (2)"), f.found.map { it.name })
+        f.onRequest("https://cdn.site.com/playlist.mpd")
+        assertEquals("the stream a player loads comes after it", "playlist.mpd", f.found.last().name)
+        f.reset()
+        assertTrue(f.found.isEmpty())
+    }
+
     // ---- ad blocking ----
 
     private val bundled = AdBlocker { AdBlocker.read { File("src/main/assets/ad_hosts.bin").inputStream() } }

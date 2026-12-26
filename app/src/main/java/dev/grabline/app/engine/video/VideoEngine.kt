@@ -8,6 +8,7 @@ import android.content.pm.ApplicationInfo
 import com.yausername.ffmpeg.FFmpeg
 import dev.grabline.app.browser.BrowserSession
 import dev.grabline.app.browser.BrowserVisitInterceptor
+import dev.grabline.app.browser.EmbeddedPlayers
 import dev.grabline.app.browser.MediaFinder
 import com.yausername.youtubedl_android.YoutubeDL
 import com.yausername.youtubedl_android.YoutubeDLException
@@ -210,10 +211,11 @@ class YoutubeDlVideoEngine(
      */
     private suspend fun <T> withVisit(url: String, pageUrl: String?, block: suspend (VideoVisit) -> T): T {
         if (pageUrl == null) return block(VideoVisit())
-        // yt-dlp sends its own headers on the sites it knows; a bare stream needs the page's.
+        // yt-dlp sends its own headers on the sites it knows; a bare stream needs the page's. A Vimeo player can be
+        // locked to the page it is on.
         val stream = MediaFinder.kindOf(url) != null
         val plain = VideoVisit(
-            referer = if (stream) BrowserVisitInterceptor.referer(pageUrl, url) else null,
+            referer = if (stream || EmbeddedPlayers.needsPage(url)) BrowserVisitInterceptor.referer(pageUrl, url) else null,
             userAgent = if (stream) session.userAgent else null,
         )
         try {
@@ -399,7 +401,8 @@ class YoutubeDlVideoEngine(
         }
         val finished = request.dir.listFiles().orEmpty()
             .filter { it.isFile && !isScratch(it.name) }
-            .sortedBy { it.name }
+            // The film first: the download is named after the first file and opens it.
+            .sortedWith(compareBy({ it.extension.lowercase() in SUBTITLES }, { it.name }))
         if (finished.isEmpty()) throw VideoException(VideoFailure.UNEXPECTED, VideoText.UNEXPECTED)
         return finished
     }
@@ -446,6 +449,7 @@ class YoutubeDlVideoEngine(
         const val LINGER_MS = 15_000L
         const val MAX_LOOKS = 4
         const val INFO_FILE = "analysis.info.json"
+        private val SUBTITLES = setOf("vtt", "srt", "ass", "ssa", "ttml", "lrc", "srv1", "srv2", "srv3", "json3")
         val SIGN_IN_MAY_HELP = setOf(VideoFailure.REFUSED, VideoFailure.NOT_FOUND, VideoFailure.NO_VIDEO)
     }
 }

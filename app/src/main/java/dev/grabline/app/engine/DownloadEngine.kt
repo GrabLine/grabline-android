@@ -88,6 +88,8 @@ class DownloadEngine(
     private val runners = ConcurrentHashMap<Long, Job>()
     /** Finished torrents that are uploading ("Seed after download"); they do not use a download slot. */
     private val seeders = ConcurrentHashMap<Long, Job>()
+    /** The speed limit each running video started with: yt-dlp cannot change it on the way. */
+    private val videoLimits = ConcurrentHashMap<Long, Int>()
     private val wake = Channel<Unit>(Channel.CONFLATED)
     private val addMutex = Mutex()
     private val runMutex = Mutex()
@@ -180,8 +182,10 @@ class DownloadEngine(
             } else if (isVideo && engine != null) VideoRunner(env, engine, id, cfg).run() else JobRunner(env, id, cfg).run()
         }
         runners[id] = job
+        if (isVideo) videoLimits[id] = cfg.speedLimitKbps
         job.invokeOnCompletion {
             runners.remove(id, job)
+            videoLimits.remove(id)
             wake.trySend(Unit)
         }
         job.start()
@@ -218,6 +222,10 @@ class DownloadEngine(
                 dao.setStatusIf(row.id, ACTIVE, block.name)
             } else if (block == null && now in WAITING) {
                 dao.setStatusIf(row.id, listOf(row.status), S_QUEUED)
+            } else if (block == null && row.clipStartSec == null && row.clipEndSec == null && (videoLimits[row.id] ?: cfg.speedLimitKbps) != cfg.speedLimitKbps) {
+                // A new speed limit: the video goes on from where it was, under that one. A clip would start over, so it is left alone.
+                stopRunner(row.id)
+                dao.setStatusIf(row.id, ACTIVE, S_QUEUED)
             }
         }
         // Seeding uploads: stop when mobile data is off-limits; the run loop starts it again on Wi-Fi.

@@ -106,6 +106,8 @@ data class AddUiState(
     val phoneAddCount: Int = 0,
     /** A DRM service on this phone: the plain-words refusal, shown instead of the options. */
     val blockedMessage: String? = null,
+    /** Some of several links are from a DRM service: why those are left out while the rest can start. */
+    val skippedMessage: String? = null,
     /** A shared .torrent file with a PC chosen: PCs only take magnet and web links, so say so. */
     val torrentFileNeedsPhone: Boolean = false,
     /** "More formats" rows to show (empty until analysis is ready). */
@@ -450,7 +452,7 @@ class AddViewModel(
                 val probed = transient.value.probed
                 for (link in s.links) {
                     val kind = kindOf(link, probed)
-                    if (kind == LinkKind.PAGE) continue
+                    if (kind == LinkKind.PAGE || DrmGuard.refusal(link) != null) continue
                     val video = kind == LinkKind.VIDEO
                     val quality = if (video) s.quality else null
                     val torrentFile = link.startsWith(TorrentRouting.FILE_PREFIX)
@@ -541,15 +543,17 @@ class AddViewModel(
         val allPages = l.links.isNotEmpty() && !checking && kinds.all { it == LinkKind.PAGE }
         val hasVideo = kinds.any { it == LinkKind.VIDEO }
         val analysis = if (online || isPhone) t.analysis else AnalysisUi.Idle
+        val refusal = if (isPhone) l.links.firstNotNullOfOrNull { DrmGuard.refusal(it) } else null
+        val refused = if (refusal != null) l.links.count { DrmGuard.refusal(it) != null } else 0
         val blocked = if (isPhone) {
-            l.links.firstNotNullOfOrNull { DrmGuard.refusal(it) }
+            refusal.takeIf { refused == l.links.size }
                 ?: (analysis as? AnalysisUi.Failed)?.takeIf { it.reason == FailureReason.DRM || it.reason == FailureReason.UNAVAILABLE }?.message
         } else {
             null
         }
         val noMedia = (analysis as? AnalysisUi.Failed)?.reason == FailureReason.NO_MEDIA
         val notDownloadable = allPages || noMedia || blocked != null
-        val phoneAdds = if (isPhone) kinds.count { it != LinkKind.PAGE } else 0
+        val phoneAdds = if (isPhone) l.links.indices.count { kinds[it] != LinkKind.PAGE && DrmGuard.refusal(l.links[it]) == null } else 0
 
         val options = when (analysis) {
             is AnalysisUi.Ready -> ALL_QUALITIES.filter { it == "best" || it in analysis.sizes }
@@ -615,6 +619,7 @@ class AddViewModel(
             phoneFolder = l.phoneFolder ?: e.prefs.folder,
             phoneAddCount = phoneAdds,
             blockedMessage = blocked,
+            skippedMessage = refusal.takeIf { blocked == null },
             formatRows = formatRows,
             formatId = formatId,
             subtitleOptions = if (isPhone) ready?.subtitles.orEmpty() else emptyList(),

@@ -9,6 +9,7 @@ import dev.grabline.app.engine.video.VideoProgress
 import java.io.File
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.first
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -188,6 +189,37 @@ class BrowserDownloadTest {
                 r.engine.add(PhoneAddRequest("https://www.youtube.com/watch?v=x", quality = "best"))
                 r.engine.runUntilIdle()
                 assertEquals(listOf("watch", "A clip"), names)
+            }
+        } finally {
+            r.close()
+        }
+    }
+
+    @Test fun aNewSpeedLimitReachesARunningVideo() {
+        val limits = java.util.concurrent.CopyOnWriteArrayList<Long>()
+        val video = object : VideoEngine by StreamEngine() {
+            override suspend fun download(request: VideoDownload, onProgress: (VideoProgress) -> Unit): List<File> {
+                limits += request.speedLimit
+                if (limits.size == 1) kotlinx.coroutines.awaitCancellation()
+                return listOf(File(request.dir, "Clip.mp4").apply { writeText("film") })
+            }
+        }
+        val r = Rig(config = EngineConfig(speedLimitKbps = 256), video = video)
+        try {
+            kotlinx.coroutines.runBlocking {
+                val added = r.engine.add(PhoneAddRequest("https://www.youtube.com/watch?v=x", quality = "best"))
+                val run = r.scope.launch { r.engine.runUntilIdle() }
+                r.awaitUntil("the video runs") { limits.size == 1 }
+                // Another setting leaves it alone.
+                r.settings.config = r.settings.config.copy(autoRetry = 9)
+                r.engine.settingsChanged()
+                kotlinx.coroutines.delay(200)
+                assertEquals(listOf(256L * 1024), limits.toList())
+                r.settings.config = r.settings.config.copy(speedLimitKbps = 0)
+                r.engine.settingsChanged()
+                run.join()
+                assertEquals(listOf(256L * 1024, 0L), limits.toList())
+                assertEquals(PhoneJobStatus.COMPLETED, r.job(added.id).status)
             }
         } finally {
             r.close()

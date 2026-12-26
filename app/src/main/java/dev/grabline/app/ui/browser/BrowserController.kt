@@ -68,7 +68,7 @@ import org.json.JSONArray
 import org.json.JSONTokener
 
 /** What the page in a tab is held up by, shown over it. */
-enum class PageProblem { CERTIFICATE, STOPPED }
+enum class PageProblem { CERTIFICATE, STOPPED, UNREACHABLE }
 
 /** One open tab. The page itself ([view]) exists only while the tab is among the few kept loaded. */
 class BrowserTab(val id: Long, url: String = "", title: String = "", desktop: Boolean = false) {
@@ -301,7 +301,12 @@ class BrowserController(
 
     fun stop() { active?.view?.stopLoading() }
 
-    fun forward() { active?.view?.takeIf { it.canGoForward() }?.goForward() }
+    fun forward() {
+        val tab = active ?: return
+        val view = tab.view?.takeIf { it.canGoForward() } ?: return
+        tab.problem = null
+        view.goForward()
+    }
 
     /** One step back: out of a full-screen video, to the previous page, or to the tab this one was opened from. False when there is none. */
     fun back(): Boolean {
@@ -457,6 +462,8 @@ class BrowserController(
     fun downloadPage(tab: BrowserTab) = send(BrowserEvent.Download(listOf(tab.url), null, BrowserVisit(tab.url, knownVideo = true)))
 
     fun downloadMedia(tab: BrowserTab, item: FoundMedia) {
+        // The site knows the video's own title; the page's may be about something else.
+        if (item.player) return send(BrowserEvent.Download(listOf(item.url), null, BrowserVisit(tab.url, knownVideo = true)))
         val ending = item.name.substringAfterLast('.', "")
         val title = tab.title.trim().takeIf { it.isNotEmpty() && (tab.media.size == 1 || item.kind == MediaKind.STREAM) }
         // A stream gets its ending from the video engine; a file keeps the one it has.
@@ -513,7 +520,7 @@ class BrowserController(
         f.onHidden.onCustomViewHidden()
     }
 
-    /** Looks for video and audio elements in the page; their addresses do not always show in its requests. */
+    /** Looks for video and audio elements and embedded players in the page; their addresses do not always show in its requests. */
     fun scan() {
         val tab = active ?: return
         val view = tab.view ?: return
@@ -521,7 +528,9 @@ class BrowserController(
             val before = tab.media.size
             runCatching {
                 val list = JSONArray(JSONTokener(result ?: "\"[]\"").nextValue() as? String ?: "[]")
-                for (i in 0 until list.length()) list.getJSONObject(i).let { tab.finder.onElement(it.getString("u"), it.getBoolean("a")) }
+                for (i in 0 until list.length()) list.getJSONObject(i).let {
+                    if (it.optBoolean("f")) tab.finder.onPlayer(it.getString("u")) else tab.finder.onElement(it.getString("u"), it.getBoolean("a"))
+                }
             }
             val found = tab.finder.found
             if (found.size != before) tab.media = found
@@ -650,7 +659,8 @@ class BrowserController(
         }
 
         override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
-            tab.problem = null
+            // The web engine reports its own error page as a page too; the problem stays up over that one.
+            if (!tab.failed) tab.problem = null
             tab.title = ""
             onAddress(tab, url)
             steps(view)
@@ -687,9 +697,13 @@ class BrowserController(
             if (!request.isForMainFrame) return
             tab.failed = true
             tab.title = ""
-            if (typed == null) return
             tab.plainFallback = null
-            if (error.errorCode in listOf(ERROR_CONNECT, ERROR_TIMEOUT)) view.loadUrl("http://" + typed.removePrefix("https://"))
+            if (typed != null && error.errorCode in listOf(ERROR_CONNECT, ERROR_TIMEOUT)) {
+                view.loadUrl("http://" + typed.removePrefix("https://"))
+            } else if (tab.problem == null) {
+                // Said in the app's own words and language, in place of the web engine's bare error page.
+                tab.problem = PageProblem.UNREACHABLE
+            }
         }
 
         override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: SslError) {
@@ -768,7 +782,9 @@ class BrowserController(
         const val HISTORY_DAYS = 90L
         const val SCAN = "(function(){var r=[];document.querySelectorAll('video,audio').forEach(function(m){" +
             "var a=m.tagName==='AUDIO';var l=[m.currentSrc||m.src];m.querySelectorAll('source').forEach(function(s){l.push(s.src)});" +
-            "l.forEach(function(u){if(u&&u.indexOf('http')===0)r.push({u:u,a:a})})});return JSON.stringify(r.slice(0,20))})()"
+            "l.forEach(function(u){if(u&&u.indexOf('http')===0)r.push({u:u,a:a})})});r=r.slice(0,20);" +
+            "var n=0;document.querySelectorAll('iframe').forEach(function(f){if(f.src.indexOf('http')===0&&f.src.length<2000&&n++<50)" +
+            "r.push({u:f.src,f:true})});return JSON.stringify(r)})()"
 
         fun isWeb(url: String) = url.startsWith("https://", true) || url.startsWith("http://", true)
     }

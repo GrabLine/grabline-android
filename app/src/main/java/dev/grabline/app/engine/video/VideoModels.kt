@@ -100,6 +100,8 @@ data class VideoDownload(
     val clipEndSec: Long? = null,
     /** The browser page this was found on, or null. */
     val pageUrl: String? = null,
+    /** Bytes per second; 0 = no limit. */
+    val speedLimit: Long = 0,
 )
 
 /** What a video found in GrabLine's browser adds to a yt-dlp call. */
@@ -272,7 +274,9 @@ object VideoArgs {
             add("--retries"); add(retries)
             add("--fragment-retries"); add(retries)
             // HLS and DASH: fetch fragments in parallel, then FFmpeg remuxes them.
-            add("--concurrent-fragments"); add("4")
+            // yt-dlp holds each of them to the limit on its own, so with a limit they come one at a time.
+            add("--concurrent-fragments"); add(if (request.speedLimit > 0) "1" else "4")
+            if (request.speedLimit > 0) { add("--limit-rate"); add(request.speedLimit.toString()) }
             if (singleVideoOfPlaylist(request.url)) add("--no-playlist")
             if (preset.kind == QualityKind.AUDIO) {
                 add("-x"); add("--audio-format"); add(preset.audioFormat!!)
@@ -302,9 +306,22 @@ class ProgressTracker {
     private var base = 0L
     private var lastPercent = -1f
     private var streamSize = 0L
+    private var file: String? = null
 
     fun update(percent: Float, etaSeconds: Long, line: String): VideoProgress {
-        if (lastPercent >= 0 && percent < lastPercent - 30f) base += streamSize // the next stream started
+        val next = DESTINATION.find(line)?.groupValues?.get(1)?.trim()
+        if (next != null) {
+            // The same file again is another try at it, not one more stream.
+            if (file != null && next != file) base += streamSize
+            file = next
+            streamSize = 0
+            lastPercent = -1f
+            return VideoProgress(base, null, 0L, null)
+        }
+        // Until the new stream's first line, yt-dlp's last percentage still belongs to the one before.
+        if (file != null && streamSize == 0L && parseSize(line) == null) return VideoProgress(base, null, 0L, null)
+        // The size of a stream made of pieces is a guess that can jump at first; only without file names does a drop mean a new stream.
+        if (file == null && lastPercent >= 0 && percent < lastPercent - 30f) base += streamSize
         lastPercent = percent
         parseSize(line)?.let { streamSize = it }
         val total = if (streamSize > 0) base + streamSize else null
@@ -313,6 +330,7 @@ class ProgressTracker {
     }
 
     companion object {
+        private val DESTINATION = Regex("""^\[download\] Destination: (.+)$""")
         private val SIZE = Regex("""of\s+~?\s*([\d.]+)\s*([KMGT]?i?B)""")
         private val SPEED = Regex("""at\s+~?\s*([\d.]+)\s*([KMGT]?i?B)/s""")
 

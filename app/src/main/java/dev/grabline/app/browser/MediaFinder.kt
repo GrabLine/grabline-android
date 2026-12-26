@@ -4,12 +4,15 @@ import dev.grabline.app.engine.fileNameFor
 
 enum class MediaKind { STREAM, VIDEO, AUDIO }
 
-/** A video, sound or stream the open page loads. */
-data class FoundMedia(val url: String, val kind: MediaKind, val name: String)
+/**
+ * A video, sound or stream the open page loads. [player] is true for a video site's player inside the page: [url] is
+ * then the video's own page and [name] the site.
+ */
+data class FoundMedia(val url: String, val kind: MediaKind, val name: String, val player: Boolean = false)
 
 /**
  * Collects the media a page loads: its requests (seen off the main thread) and the sources of its <video> and <audio>
- * elements. Pieces of a stream, quality variants of a stream already found and interface sounds are left out.
+ * elements, and players of video sites inside the page ([EmbeddedPlayers]). Pieces of a stream, quality variants of a stream already found and interface sounds are left out.
  * [reset] starts again on every new page. Safe to call from any thread.
  */
 class MediaFinder {
@@ -30,10 +33,26 @@ class MediaFinder {
     }
 
     val found: List<FoundMedia>
-        get() = synchronized(lock) { items.values.sortedBy { rank(it) } }
+        get() = synchronized(lock) {
+            val sorted = items.values.sortedBy { rank(it) }
+            // Several players of one site would all carry the same name.
+            val sites = sorted.filter { it.player }.groupingBy { it.name }.eachCount()
+            val seen = HashMap<String, Int>()
+            sorted.map { m ->
+                if (!m.player || sites.getValue(m.name) == 1) m
+                else seen.merge(m.name, 1, Int::plus).let { n -> m.copy(name = "${m.name} ($n)") }
+            }
+        }
 
     /** A request the page made. Returns true when it added something new. */
-    fun onRequest(url: String): Boolean = kindOf(url)?.let { add(url, it) } ?: false
+    fun onRequest(url: String): Boolean = onPlayer(url) || kindOf(url)?.let { add(url, it) } ?: false
+
+    /** The address of a frame in the page. Returns true when it is a video site's player that was not known yet. */
+    fun onPlayer(url: String): Boolean {
+        val video = EmbeddedPlayers.videoOf(url) ?: return false
+        // The whole address is the key: YouTube tells its videos apart after the "?".
+        return put(video, FoundMedia(video, MediaKind.VIDEO, EmbeddedPlayers.site(video), player = true))
+    }
 
     /** The address of a <video> or <audio> element; it counts even without a telling file ending. */
     fun onElement(url: String, audio: Boolean): Boolean {
@@ -43,9 +62,13 @@ class MediaFinder {
 
     private fun add(url: String, kind: MediaKind): Boolean = synchronized(lock) {
         val key = url.substringBefore('#').substringBefore('?')
-        if (key in items || items.size >= MAX) return false
         if (kind == MediaKind.STREAM && items.values.any { it.kind == MediaKind.STREAM && isVariantOf(key, it.url) }) return false
-        items[key] = FoundMedia(url, kind, fileNameFor(null, url))
+        put(key, FoundMedia(url, kind, fileNameFor(null, url)))
+    }
+
+    private fun put(key: String, media: FoundMedia): Boolean = synchronized(lock) {
+        if (key in items || items.size >= MAX) return false
+        items[key] = media
         true
     }
 
@@ -53,7 +76,9 @@ class MediaFinder {
     private fun isVariantOf(key: String, master: String): Boolean =
         key.startsWith(master.substringBefore('#').substringBefore('?').substringBeforeLast('/') + "/")
 
+    /** Players first: the stream they load is the same video under a name that says nothing. */
     private fun rank(m: FoundMedia): Int {
+        if (m.player) return -1
         val teaser = if (TEASER.containsMatchIn(m.name)) 10 else 0
         return teaser + m.kind.ordinal
     }

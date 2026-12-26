@@ -30,6 +30,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -39,6 +40,8 @@ import androidx.compose.ui.unit.dp
 import dev.grabline.app.R
 import dev.grabline.app.ui.common.SectionTitle
 import dev.grabline.app.engine.StartLater
+import dev.grabline.app.engine.video.SubtitleTrack
+import java.text.Collator
 import java.util.Date
 
 /** "More formats" (resolution, codec, size), the subtitle choice and the clip trim, all under the quality chips. */
@@ -81,8 +84,14 @@ internal fun MoreFormats(
         }
         if (state.subtitleOptions.isNotEmpty()) {
             val none = stringResource(R.string.add_subtitles_none)
-            val items = listOf<String?>(null) + state.subtitleOptions.map { it.lang }
-            val labels = listOf(none) + state.subtitleOptions.map { FormatMapping.subtitleLabel(it) }
+            val locale = LocalConfiguration.current.locales[0]
+            // The machine-made ones stay last, as the site's own are better.
+            val tracks = remember(state.subtitleOptions, locale) {
+                state.subtitleOptions.map { it to FormatMapping.subtitleLabel(it, locale) }
+                    .sortedWith(compareBy<Pair<SubtitleTrack, String>> { it.first.auto }.thenBy(Collator.getInstance(locale)) { it.second })
+            }
+            val items = listOf<String?>(null) + tracks.map { it.first.lang }
+            val labels = listOf(none) + tracks.map { it.second }
             val current = labels[items.indexOf(state.subtitleLang).coerceAtLeast(0)]
             Menu(stringResource(R.string.add_subtitles), current, labels) { onSelectSubtitles(items[it]) }
         }

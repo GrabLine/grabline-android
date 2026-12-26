@@ -68,6 +68,7 @@ import dev.grabline.app.engine.PhoneEngine
 import dev.grabline.app.format.ByteText
 import dev.grabline.app.remote.PcRemote
 import dev.grabline.app.ui.common.SectionTitle
+import dev.grabline.app.ui.common.localizedEngineMessage
 import dev.grabline.app.ui.downloads.PHONE_ID
 import dev.grabline.app.ui.entry.HttpLinkProbe
 import dev.grabline.app.ui.entry.IncomingLinks
@@ -279,6 +280,9 @@ fun AddSheetContent(
         }
         LinkSummary(state, onToggleLinks)
 
+        state.skippedMessage?.takeUnless { state.notDownloadable }?.let {
+            Text(localizedEngineMessage(it), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         if (state.torrentFileNeedsPhone) {
             Text(stringResource(R.string.add_torrent_file_phone_only), style = MaterialTheme.typography.bodyMedium)
         }
@@ -292,7 +296,7 @@ fun AddSheetContent(
             // A page is a step on the way, not a dead end: its video or file can be found in GrabLine's own browser.
             val openHere = onOpenInApp?.takeIf { page != null && state.blockedMessage == null }
             Text(
-                state.blockedMessage ?: stringResource(if (openHere != null) R.string.add_page_explain else R.string.add_not_downloadable),
+                state.blockedMessage?.let { localizedEngineMessage(it) } ?: stringResource(if (openHere != null) R.string.add_page_explain else R.string.add_not_downloadable),
                 style = MaterialTheme.typography.bodyLarge,
             )
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
