@@ -32,8 +32,14 @@
         android:theme="@style/Theme.GrabLine"
         android:usesCleartextTraffic="true">
 
+        <!-- The built-in browser sends no usage reports to the maker of the WebView. -->
+        <meta-data
+            android:name="android.webkit.WebView.MetricsOptOut"
+            android:value="true" />
+
         <activity
             android:name=".MainActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
             android:exported="true"
             android:launchMode="singleTop">
             <!-- Long press on the Quick Settings tile opens the app. -->

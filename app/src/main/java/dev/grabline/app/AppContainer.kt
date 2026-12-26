@@ -1,10 +1,12 @@
 package dev.grabline.app
 
+import android.app.Application
 import android.content.Context
 import android.os.Build
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
+import dev.grabline.app.browser.AdBlocker
 import dev.grabline.app.browser.WebViewSession
 import dev.grabline.app.data.AppDatabase
 import dev.grabline.app.data.AppSettings
@@ -26,6 +28,7 @@ import dev.grabline.app.engine.work.DownloadScheduler
 import dev.grabline.app.engine.work.NetworkMonitor
 import dev.grabline.app.notify.PcActivityNotifier
 import dev.grabline.app.notify.PhoneJobNotifier
+import dev.grabline.app.ui.browser.BrowserController
 import dev.grabline.app.ui.common.localizeEngineMessage
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.delay
@@ -107,6 +110,10 @@ class AppContainer(context: Context) {
         cloud = DefaultCloudBackend(cloudAccounts, RoomHostKeyStore(db.sshHostKeys()), engineClient),
         session = browserSession,
     )
+    /** The built-in browser. Made when it is first needed: most of the app never touches a WebView. */
+    val browser: BrowserController by lazy {
+        BrowserController(app as Application, db.browser(), settings, browserSession, AdBlocker { AdBlocker.read { app.assets.open("ad_hosts.bin") } }, scope)
+    }
     val batteryTip = BatteryTip.create(app)
     /** Active downloads across the phone and every reachable PC, for the widget and the Quick Settings tile. */
     val activeDownloads: StateFlow<List<ActiveItem>> by lazy {

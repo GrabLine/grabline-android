@@ -83,7 +83,6 @@
     <string name="colours_teal">Camgöbeği</string>
     <string name="setting_language">Dil</string>
     <string name="group_privacy">Gizlilik</string>
-    <string name="setting_offer_copied">Kopyalanan bağlantıları göndermeyi öner</string>
     <string name="setting_keep_history">İndirme geçmişini sakla</string>
     <string name="history_forever">Sonsuza kadar</string>
     <string name="history_30">30 gün</string>
@@ -125,7 +124,6 @@
     <string name="lic_ofl">SIL Open Font License 1.1</string>
     <string name="welcome_title">GrabLine\'a hoş geldin</string>
     <string name="welcome_card1_title">Doğrudan burada indir</string>
-    <string name="welcome_card1_body">GrabLine\'a bir bağlantı paylaş, bu telefona insin.</string>
     <string name="welcome_card2_title">Bilgisayarını yönet</string>
     <string name="welcome_card2_body">Bir bilgisayar eşle, ona bağlantı gönder ve indirmelerini telefonundan izle.</string>
     <string name="welcome_card3_title">Hesap yok</string>

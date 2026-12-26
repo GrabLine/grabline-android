@@ -87,7 +87,6 @@
     <string name="colours_teal">أزرق مخضر</string>
     <string name="setting_language">اللغة</string>
     <string name="group_privacy">الخصوصية</string>
-    <string name="setting_offer_copied">اقتراح إرسال الروابط المنسوخة</string>
     <string name="setting_keep_history">الاحتفاظ بسجل التنزيلات</string>
     <string name="history_forever">دائمًا</string>
     <string name="history_30">30 يومًا</string>
@@ -133,7 +132,6 @@
     <string name="lic_ofl">SIL Open Font License 1.1</string>
     <string name="welcome_title">مرحبًا بك في GrabLine</string>
     <string name="welcome_card1_title">نزّل هنا مباشرة</string>
-    <string name="welcome_card1_body">شارك رابطًا مع GrabLine وسيُنزَّل على هذا الهاتف.</string>
     <string name="welcome_card2_title">تحكّم في حاسوبك</string>
     <string name="welcome_card2_body">اقرن حاسوبًا لإرسال الروابط إليه ومتابعة تنزيلاته من هاتفك.</string>
     <string name="welcome_card3_title">بلا حسابات</string>

@@ -364,6 +364,7 @@ class AddViewModel(
     /** The link's kind, with a probed file counted as a file. */
     private fun kindOf(link: String, probed: Map<String, Boolean>, asVideo: Set<String> = transient.value.asVideo): LinkKind {
         val kind = LinkKind.classify(link)
+        if (visit?.knownFile == true && visit?.mimeType?.contains("bittorrent", ignoreCase = true) == true) return LinkKind.TORRENT
         // The browser was handed a file here, whatever the address looks like.
         if (visit?.knownFile == true && (kind == LinkKind.PAGE || kind == LinkKind.VIDEO)) return LinkKind.FILE
         // What the browser saw playing is media, also behind an address without a file ending.

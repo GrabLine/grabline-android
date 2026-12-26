@@ -80,7 +80,8 @@ internal class TorrentRunner(
         if (sourceFile.exists()) return TorrentSource.Metainfo(sourceFile.readBytes())
         return when (TorrentRouting.route(url)) {
             LinkRoute.MAGNET -> TorrentSource.Magnet(url.trim())
-            LinkRoute.TORRENT_URL -> {
+            // WEB: a job that is a torrent although its address does not end that way (from the browser).
+            LinkRoute.TORRENT_URL, LinkRoute.WEB -> {
                 val bytes = fetchTorrent(url.trim(), pageUrl)
                 dir.mkdirs()
                 sourceFile.writeBytes(bytes)

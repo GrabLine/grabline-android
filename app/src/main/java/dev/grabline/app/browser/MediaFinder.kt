@@ -16,7 +16,18 @@ class MediaFinder {
     private val lock = Any()
     private val items = LinkedHashMap<String, FoundMedia>()
 
-    fun reset() = synchronized(lock) { items.clear() }
+    private var previous: List<Pair<String, FoundMedia>> = emptyList()
+
+    fun reset() = synchronized(lock) {
+        previous = items.toList()
+        items.clear()
+    }
+
+    /** The new page turned out to be a download: the old one is still on screen, with what was found on it. */
+    fun undoReset() = synchronized(lock) {
+        if (items.isEmpty()) previous.forEach { (k, v) -> items[k] = v }
+        previous = emptyList()
+    }
 
     val found: List<FoundMedia>
         get() = synchronized(lock) { items.values.sortedBy { rank(it) } }

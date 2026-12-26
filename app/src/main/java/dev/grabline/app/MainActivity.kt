@@ -77,6 +77,7 @@ class MainActivity : ComponentActivity() {
                     },
                     onBatteryTipDismiss = { container.batteryTip.dismiss() },
                     phone = container.phone,
+                    browser = container.browser,
                     clipboardOffer = clipboardOffer,
                     onClipboardHandled = { _ ->
                         clipboardOffer.value?.let(offers::markHandled)

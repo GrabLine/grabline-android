@@ -112,7 +112,7 @@ fun WelcomeScreen(
                 style = MaterialTheme.typography.headlineMedium,
                 modifier = Modifier.semantics { heading() },
             )
-            WelcomeCard(R.string.welcome_card1_title, R.string.welcome_card1_body)
+            WelcomeCard(R.string.welcome_card1_title, R.string.welcome_ways)
             WelcomeCard(R.string.welcome_card2_title, R.string.welcome_card2_body)
             WelcomeCard(R.string.welcome_card3_title, R.string.welcome_card3_body)
 

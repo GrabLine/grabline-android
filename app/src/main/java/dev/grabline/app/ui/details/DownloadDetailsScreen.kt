@@ -96,6 +96,7 @@ fun DownloadDetailsRoute(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     phone: PhoneEngine? = null,
+    onOpenInBrowser: ((String) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val saveFolder: suspend () -> String? = remember { { (context.applicationContext as? GrabLineApp)?.container?.saveFolderUri() } }
@@ -121,6 +122,7 @@ fun DownloadDetailsRoute(
         onSequential = vm::setSequential,
         onFileSelected = vm::setFileSelected,
         onStopSeeding = vm::stopSeeding,
+        onOpenInBrowser = onOpenInBrowser,
     )
 }
 
@@ -161,6 +163,7 @@ fun DownloadDetailsScreen(
     onSequential: (Boolean) -> Unit = {},
     onFileSelected: (Int, Boolean) -> Unit = { _, _ -> },
     onStopSeeding: () -> Unit = {},
+    onOpenInBrowser: ((String) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val (host, sharedHost) = dev.grabline.app.ui.common.rememberAppSnackbar()
@@ -243,6 +246,7 @@ private fun DetailsBody(
     onSequential: (Boolean) -> Unit = {},
     onFileSelected: (Int, Boolean) -> Unit = { _, _ -> },
     onStopSeeding: () -> Unit = {},
+    onOpenInBrowser: ((String) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     var choosingPc by remember { mutableStateOf(false) }
@@ -263,6 +267,10 @@ private fun DetailsBody(
                 Text(stringResource(R.string.detail_failed_what_to_try), style = MaterialTheme.typography.titleSmall)
                 Text(stringResource(if (row.isPhone) R.string.detail_phone_failed_advice else R.string.detail_failed_advice))
                 if (row.isPhone && row.error == VideoText.SITE_CHANGED) UpdateEnginePrompt(onRetry = { onAction(RowAction.Retry) })
+                val page = row.browserUrl
+                if (page != null && onOpenInBrowser != null) {
+                    Button(onClick = { onOpenInBrowser(page) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.add_open_in_app)) }
+                }
             }
         }
         row.notice?.let { notice ->

@@ -4,6 +4,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -15,6 +16,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
@@ -46,10 +48,13 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import dev.grabline.app.R
+import dev.grabline.app.browser.BrowserVisit
 import dev.grabline.app.data.AppSettings
 import dev.grabline.app.engine.PhoneEngine
 import dev.grabline.app.remote.PcRemote
 import dev.grabline.app.ui.add.AddSheetRoute
+import dev.grabline.app.ui.browser.BrowserController
+import dev.grabline.app.ui.browser.BrowserScreen
 import dev.grabline.app.ui.details.DownloadDetailsRoute
 import dev.grabline.app.ui.devices.DevicesRoute
 import dev.grabline.app.ui.devices.PairingController
@@ -70,6 +75,7 @@ import kotlinx.coroutines.launch
 
 object Routes {
     const val DOWNLOADS = "downloads"
+    const val BROWSER = "browser"
     const val DEVICES = "devices"
     const val SETTINGS = "settings"
     const val TRANSFERS = "transfers"
@@ -84,6 +90,7 @@ private data class Tab(val route: String, val labelRes: Int, @DrawableRes val ic
 
 private val baseTabs = listOf(
     Tab(Routes.DOWNLOADS, R.string.tab_downloads, R.drawable.ic_tab_downloads),
+    Tab(Routes.BROWSER, R.string.tab_browser, R.drawable.ic_tab_browser),
     Tab(Routes.DEVICES, R.string.tab_devices, R.drawable.ic_tab_devices),
     Tab(Routes.SETTINGS, R.string.tab_settings, R.drawable.ic_tab_settings),
 )
@@ -97,7 +104,7 @@ private val WideBreakpoint = 600.dp
 data class PendingAdd(val links: List<String>, val sourceTitle: String?)
 
 /**
- * The app frame: three tabs (rail above 600 dp), the Add sheet over
+ * The app frame: the tabs (rail above 600 dp), the Add sheet over
  * everything, and one snackbar host. [incoming] carries shares, magnet links
  * and the copied-link offer from the activity; [onIncomingHandled] clears it.
  */
@@ -118,6 +125,7 @@ fun GrabLineAppShell(
     onClipboardHandled: (accepted: Boolean) -> Unit,
     modifier: Modifier = Modifier,
     phone: PhoneEngine? = null,
+    browser: BrowserController? = null,
 ) {
     val welcomeDone by remember(settings) { settings.observe(AppSettings.WELCOME_DONE) }
         .collectAsState(initial = null)
@@ -137,7 +145,10 @@ fun GrabLineAppShell(
     val hasTransfers by remember(phone) {
         phone?.jobs?.map { jobs -> jobs.any { it.isTransfer } }?.distinctUntilChanged() ?: flowOf(false)
     }.collectAsState(initial = false)
-    val tabs = remember(hasTransfers) { if (hasTransfers) baseTabs.take(2) + transfersTab + baseTabs.drop(2) else baseTabs }
+    val tabs = remember(hasTransfers, browser) {
+        val shown = baseTabs.filter { browser != null || it.route != Routes.BROWSER }
+        if (hasTransfers) shown.dropLast(1) + transfersTab + shown.last() else shown
+    }
     val navController = rememberNavController()
     val backStack by navController.currentBackStackEntryAsState()
     val destination = backStack?.destination
@@ -151,10 +162,12 @@ fun GrabLineAppShell(
     var addLinks by rememberSaveable { mutableStateOf(listOf<String>()) }
     var addTitle by rememberSaveable { mutableStateOf<String?>(null) }
     var addTorrentUri by rememberSaveable { mutableStateOf<String?>(null) }
+    var addVisit by rememberSaveable { mutableStateOf<BrowserVisit?>(null) }
     var selectedJob by rememberSaveable { mutableStateOf<String?>(null) }
 
-    fun openAdd(links: List<String>, title: String?, torrentUri: String? = null) {
+    fun openAdd(links: List<String>, title: String?, torrentUri: String? = null, visit: BrowserVisit? = null) {
         addLinks = links
+        addVisit = visit
         addTitle = title
         addTorrentUri = torrentUri
         addOpen = true
@@ -165,6 +178,19 @@ fun GrabLineAppShell(
             popUpTo(navController.graph.findStartDestination().id) { saveState = true }
             launchSingleTop = true
             restoreState = true
+        }
+    }
+
+    val openInBrowser: ((String) -> Unit)? = browser?.let { b -> { url -> addOpen = false; b.open(url) } }
+    val searchWeb: ((String) -> Unit)? = browser?.let { b -> { words -> addOpen = false; b.search(words) } }
+    val browse: (() -> Unit)? = browser?.let { { addOpen = false; select(Routes.BROWSER) } }
+    // A page opened from elsewhere (the Add sheet, a failed download, the quick add window) brings the browser to the front.
+    LaunchedEffect(browser) {
+        browser?.showRequest?.collect { wanted ->
+            if (wanted) {
+                select(Routes.BROWSER)
+                browser.showRequest.value = false
+            }
         }
     }
 
@@ -220,6 +246,7 @@ fun GrabLineAppShell(
     }
 
     val addDescription = stringResource(R.string.add_a_link)
+    val downloadsLabel = stringResource(R.string.tab_downloads)
 
     BoxWithConstraints(modifier.fillMaxSize()) {
         val wide = maxWidth >= WideBreakpoint
@@ -267,7 +294,7 @@ fun GrabLineAppShell(
                 }
             },
         ) { padding ->
-            Row(Modifier.fillMaxSize().padding(padding)) {
+            Row(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
                 if (wide) {
                     NavigationRail {
                         tabs.forEach { tab ->
@@ -296,6 +323,8 @@ fun GrabLineAppShell(
                                     onOpenDetails = { pcId, jobId -> selectedJob = "$pcId:$jobId" },
                                     onAddClick = { openAdd(emptyList(), null) },
                                     onLinksPasted = { openAdd(it, null) },
+                                    onBrowse = browse,
+                                    onSearchWeb = searchWeb,
                                     selectedRowKey = selectedJob?.let { sel ->
                                         val parts = sel.split(':', limit = 2)
                                         parts.getOrNull(1)?.toLongOrNull()?.let { detailsRowKey(parts[0], it) }
@@ -308,7 +337,7 @@ fun GrabLineAppShell(
                                     val key = selectedJob?.split(':', limit = 2)
                                     val jobId = key?.getOrNull(1)?.toLongOrNull()
                                     if (key != null && jobId != null) {
-                                        DownloadDetailsRoute(remote, key[0], jobId, onBack = { selectedJob = null }, phone = phone)
+                                        DownloadDetailsRoute(remote, key[0], jobId, onBack = { selectedJob = null }, phone = phone, onOpenInBrowser = openInBrowser)
                                     } else {
                                         Text(stringResource(R.string.shell_pick_a_download))
                                     }
@@ -320,6 +349,8 @@ fun GrabLineAppShell(
                                 onOpenDetails = { pcId, jobId -> navController.navigate(Routes.details(pcId, jobId)) },
                                 onAddClick = { openAdd(emptyList(), null) },
                                 onLinksPasted = { openAdd(it, null) },
+                                onBrowse = browse,
+                                onSearchWeb = searchWeb,
                                 phone = phone,
                             )
                         }
@@ -333,7 +364,10 @@ fun GrabLineAppShell(
                     ) { entry ->
                         val pcId = entry.arguments?.getString("pcId").orEmpty()
                         val jobId = entry.arguments?.getLong("jobId") ?: 0L
-                        DownloadDetailsRoute(remote, pcId, jobId, onBack = { navController.popBackStack() }, phone = phone)
+                        DownloadDetailsRoute(remote, pcId, jobId, onBack = { navController.popBackStack() }, phone = phone, onOpenInBrowser = openInBrowser)
+                    }
+                    if (browser != null) composable(Routes.BROWSER) {
+                        BrowserScreen(browser, onDownload = { if (!addOpen) openAdd(it.links, it.title, visit = it.visit) })
                     }
                     composable(Routes.DEVICES) {
                         DevicesRoute(remote, pairing, onOpenPc = { navController.navigate(Routes.pc(it)) })
@@ -355,7 +389,18 @@ fun GrabLineAppShell(
                 torrentFileUri = addTorrentUri,
                 phone = phone,
                 onDismiss = { addOpen = false },
-                onSent = { message -> scope.launch { snackbar.showSnackbar(message) } },
+                onSent = { message ->
+                    val fromBrowser = addVisit != null
+                    scope.launch {
+                        val result = snackbar.showSnackbar(message, actionLabel = if (fromBrowser) downloadsLabel else null, duration = SnackbarDuration.Short)
+                        if (result == SnackbarResult.ActionPerformed) select(Routes.DOWNLOADS)
+                    }
+                },
+                // From the browser itself the page is already open there.
+                onOpenInApp = openInBrowser.takeIf { addVisit == null },
+                onSearch = searchWeb,
+                onBrowse = browse,
+                visit = addVisit,
                 onPairClick = {
                     addOpen = false
                     select(Routes.DEVICES)

@@ -229,7 +229,10 @@ class DownloadEngine(
         if (CloudSchemes.isCloud(request.url)) return addCloud(request)
         val id = addMutex.withLock {
             val now = clock()
-            val route = if (request.torrentFileUri != null) LinkRoute.TORRENT_FILE else TorrentRouting.route(request.url)
+            val route = if (request.torrentFileUri != null) LinkRoute.TORRENT_FILE
+                // The browser was promised a torrent at an address that does not say so.
+                else if (request.expectedType?.contains("bittorrent", ignoreCase = true) == true && request.url.toHttpUrlOrNull() != null) LinkRoute.TORRENT_URL
+                else TorrentRouting.route(request.url)
             if (route == LinkRoute.MAGNET || route == LinkRoute.TORRENT_URL || route == LinkRoute.TORRENT_FILE) {
                 return@withLock addTorrent(request, route, now)
             }

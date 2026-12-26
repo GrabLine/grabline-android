@@ -55,6 +55,8 @@ data class DownloadRow(
     val torrent: dev.grabline.app.engine.TorrentDetails? = null,
     /** When the download was added (ms since 1970); the All list is newest first across devices. */
     val createdAtMs: Long = 0,
+    /** Phone rows the site turned away: the page to open in GrabLine's browser instead. */
+    val browserUrl: String? = null,
 ) {
     val isPhone: Boolean get() = device is Device.Phone
     val waiting: Boolean
@@ -135,6 +137,7 @@ fun phoneRow(j: PhoneJob) = DownloadRow(
     isTransfer = j.isTransfer,
     torrent = j.torrent,
     createdAtMs = j.createdAt,
+    browserUrl = if (j.needsBrowser) j.pageUrl ?: j.url else null,
 )
 
 fun statusOf(wire: String): RowStatus = when (JobStatus.fromWire(wire)) {

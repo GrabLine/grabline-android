@@ -137,6 +137,7 @@ fun LicencesScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         InfoRow(stringResource(R.string.lic_ytdlp), stringResource(R.string.lic_unlicense))
         InfoRow(stringResource(R.string.lic_ffmpeg), stringResource(R.string.lic_lgpl))
         InfoRow(stringResource(R.string.lic_androidx), stringResource(R.string.lic_apache))
+        InfoRow(stringResource(R.string.lic_ad_list), stringResource(R.string.lic_gpl3))
         InfoRow(stringResource(R.string.lic_plex), stringResource(R.string.lic_ofl))
         if (ofl.isNotEmpty()) {
             Text(

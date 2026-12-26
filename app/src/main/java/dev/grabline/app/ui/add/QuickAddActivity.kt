@@ -54,6 +54,11 @@ class QuickAddActivity : ComponentActivity() {
                         initialLinks = found,
                         sourceTitle = null,
                         phone = container.phone,
+                        onOpenInApp = { link ->
+                            container.browser.open(link)
+                            startActivity(Intent(this@QuickAddActivity, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                            finish()
+                        },
                         onDismiss = { finish() },
                         onSent = { message -> Toast.makeText(this@QuickAddActivity, message, Toast.LENGTH_SHORT).show() },
                         onPairClick = {

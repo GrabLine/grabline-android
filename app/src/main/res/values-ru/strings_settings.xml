@@ -85,7 +85,6 @@
     <string name="colours_teal">Бирюзовый</string>
     <string name="setting_language">Язык</string>
     <string name="group_privacy">Конфиденциальность</string>
-    <string name="setting_offer_copied">Предлагать отправить скопированные ссылки</string>
     <string name="setting_keep_history">Хранить историю загрузок</string>
     <string name="history_forever">Всегда</string>
     <string name="history_30">30 дней</string>
@@ -129,7 +128,6 @@
     <string name="lic_ofl">SIL Open Font License 1.1</string>
     <string name="welcome_title">Добро пожаловать в GrabLine</string>
     <string name="welcome_card1_title">Скачивайте прямо здесь</string>
-    <string name="welcome_card1_body">Поделитесь ссылкой с GrabLine, и файл скачается на этот телефон.</string>
     <string name="welcome_card2_title">Управляйте компьютером</string>
     <string name="welcome_card2_body">Подключите компьютер, чтобы отправлять ему ссылки и следить за его загрузками с телефона.</string>
     <string name="welcome_card3_title">Без аккаунтов</string>

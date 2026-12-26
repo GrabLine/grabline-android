@@ -29,4 +29,67 @@
 
     <!-- Engine message -->
     <string name="msg_page_instead">The site sent a web page instead of the file. Open it in GrabLine\'s browser and download it from there</string>
+
+    <!-- The built-in browser -->
+    <string name="tab_browser">Browser</string>
+    <string name="browser_unavailable">The browser needs Android System WebView, and it is missing or switched off on this phone. Turn it on in Android\'s app settings, then open GrabLine again.</string>
+    <string name="browser_address">Search or type an address</string>
+    <string name="browser_clear_address">Clear the address</string>
+    <string name="browser_back">Back</string>
+    <string name="browser_forward">Forward</string>
+    <string name="browser_reload">Reload</string>
+    <string name="browser_stop">Stop loading</string>
+    <string name="browser_loading">Page loading</string>
+    <string name="browser_not_secure">Not secure</string>
+    <string name="browser_menu">Browser menu</string>
+    <string name="browser_on">On</string>
+    <string name="browser_off">Off</string>
+    <string name="browser_cancel">Cancel</string>
+    <string name="browser_tabs">Tabs</string>
+    <string name="browser_tabs_description">Tabs, %1$d open</string>
+    <string name="browser_new_tab">New tab</string>
+    <string name="browser_close_tab">Close %1$s</string>
+    <string name="browser_close_all">Close all</string>
+    <string name="browser_bookmarks">Bookmarks</string>
+    <string name="browser_bookmarks_empty">No bookmarks yet. Add the page you are on from the menu.</string>
+    <string name="browser_add_bookmark">Add bookmark</string>
+    <string name="browser_remove_bookmark">Remove bookmark</string>
+    <string name="browser_history">History</string>
+    <string name="browser_history_empty">No pages visited yet.</string>
+    <string name="browser_recent">Recent</string>
+    <string name="browser_remove_page">Remove %1$s</string>
+    <string name="browser_start_title">Find it, then download it</string>
+    <string name="browser_start_text">Search or type an address above. Tap a file to download it. When a page has a video or sound, a Download button appears.</string>
+    <string name="browser_download_count">Download (%1$d)</string>
+    <string name="browser_download_description">Save the video or sound on this page</string>
+    <string name="browser_download_page">Download from this page</string>
+    <string name="browser_found_title">Found on this page</string>
+    <string name="browser_kind_stream">Video stream</string>
+    <string name="browser_kind_video">Video</string>
+    <string name="browser_kind_audio">Audio</string>
+    <string name="browser_try_page">Look for more on this page</string>
+    <string name="browser_desktop_site">Desktop site</string>
+    <string name="browser_block_ads_here">Block ads on this site</string>
+    <string name="browser_share">Share page</string>
+    <string name="browser_download_link">Download link</string>
+    <string name="browser_open_new_tab">Open in new tab</string>
+    <string name="browser_copy_link">Copy link</string>
+    <string name="browser_share_link">Share link</string>
+    <string name="browser_download_picture">Download picture</string>
+    <string name="browser_built_in_page">This file is made inside the page, so GrabLine can\'t download it.</string>
+    <string name="browser_other_app">This link opens another app. GrabLine stays on the page.</string>
+    <string name="browser_bad_certificate">This site\'s security certificate isn\'t valid, so the page was not opened. Someone could be reading or changing what it sends.</string>
+    <string name="browser_page_stopped">This page stopped working.</string>
+    <string name="setting_search_engine">Search engine</string>
+    <string name="setting_block_ads">Block ads and pop-ups</string>
+    <string name="setting_browser_history">Remember visited pages</string>
+    <string name="setting_clear_browser">Clear browsing data</string>
+    <string name="setting_clear_browser_what">History, sign-ins, saved site data and open tabs</string>
+    <string name="setting_clear_browser_done">Browsing data cleared</string>
+    <string name="setting_clear_browser_confirm">This removes your history, signs you out of websites and closes all tabs. Bookmarks and downloads stay.</string>
+    <string name="setting_clear_button">Clear</string>
+    <string name="setting_offer_download">Offer to download copied links</string>
+    <string name="welcome_ways">Find it in the browser, paste a link, or share one from another app.</string>
+    <string name="lic_ad_list" translatable="false">HaGeZi\'s DNS Blocklists (ad list)</string>
+    <string name="lic_gpl3" translatable="false">GNU GPL-3.0</string>
 </resources>
