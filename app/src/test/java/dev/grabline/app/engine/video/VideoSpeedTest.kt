@@ -52,7 +52,9 @@ class VideoSpeedTest {
     @Test fun theDownloadStartsFromTheAnalysis() = runBlocking<Unit> {
         val backend = Backend()
         val engine = YoutubeDlVideoEngine(backend)
+        assertEquals(null, engine.titleOf(video, null))
         engine.analyze(video)
+        assertEquals("Clip", engine.titleOf(video, null))
         val request = request()
         val files = engine.download(request) { }
         assertEquals(listOf("Clip.mp4"), files.map { it.name })

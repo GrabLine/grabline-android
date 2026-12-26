@@ -50,6 +50,9 @@ interface VideoEngine {
     /** Downloads into [VideoDownload.dir]; returns the finished files. Cancelling the coroutine kills yt-dlp. Throws [VideoException]. */
     suspend fun download(request: VideoDownload, onProgress: (VideoProgress) -> Unit): List<File>
 
+    /** The title of a link analysed a moment ago, or null. Never asks the site. */
+    suspend fun titleOf(url: String, pageUrl: String?): String? = null
+
     /** The yt-dlp version in use (bundled, or the updated one), or null if the engine did not start. */
     suspend fun version(): String?
 
@@ -399,6 +402,12 @@ class YoutubeDlVideoEngine(
             .sortedBy { it.name }
         if (finished.isEmpty()) throw VideoException(VideoFailure.UNEXPECTED, VideoText.UNEXPECTED)
         return finished
+    }
+
+    override suspend fun titleOf(url: String, pageUrl: String?): String? {
+        val key = url.trim() to pageUrl
+        val look = synchronized(looks) { looks[key] } ?: return null
+        return if (look.info != null) look.work.await().title else null
     }
 
     override suspend fun update() {

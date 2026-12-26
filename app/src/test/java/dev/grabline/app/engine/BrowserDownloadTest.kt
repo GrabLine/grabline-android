@@ -9,6 +9,7 @@ import dev.grabline.app.engine.video.VideoProgress
 import java.io.File
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.Assert.assertArrayEquals
@@ -167,6 +168,30 @@ class BrowserDownloadTest {
         override suspend fun version(): String? = null
         override val updateState = MutableStateFlow<EngineUpdateState>(EngineUpdateState.Idle)
         override suspend fun update() = Unit
+    }
+
+    @Test fun aRowNamedAfterItsLinkGetsTheTitleWhileDownloading() {
+        lateinit var r: Rig
+        val names = mutableListOf<String>()
+        val video = object : VideoEngine by StreamEngine() {
+            override suspend fun titleOf(url: String, pageUrl: String?) = "A clip"
+            override suspend fun download(request: VideoDownload, onProgress: (VideoProgress) -> Unit): List<File> {
+                names += r.engine.jobs.first().single().name
+                onProgress(VideoProgress(1, 10, 1, null))
+                names += kotlinx.coroutines.withTimeout(5_000) { r.engine.jobs.first { it.single().name != names[0] }.single().name }
+                return listOf(File(request.dir, "A clip.mp4").apply { writeText("film") })
+            }
+        }
+        r = Rig(video = video)
+        try {
+            kotlinx.coroutines.runBlocking {
+                r.engine.add(PhoneAddRequest("https://www.youtube.com/watch?v=x", quality = "best"))
+                r.engine.runUntilIdle()
+                assertEquals(listOf("watch", "A clip"), names)
+            }
+        } finally {
+            r.close()
+        }
     }
 
     @Test fun streamIsNamedAfterItsPage() {

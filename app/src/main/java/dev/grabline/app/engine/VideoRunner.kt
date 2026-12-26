@@ -103,7 +103,9 @@ internal class VideoRunner(
     private suspend fun download(request: VideoDownload): List<File> = coroutineScope {
         val updates = Channel<VideoProgress>(Channel.CONFLATED)
         val saver = launch {
+            var named = false
             for (p in updates) {
+                if (!named) { nameFromTitle(request); named = true }
                 dao.saveVideoProgress(id, p.downloaded, p.total)
                 env.onSpeed(id, p.speedBytesPerSecond)
                 delay(CHECKPOINT_MS)
@@ -115,6 +117,13 @@ internal class VideoRunner(
             updates.close()
             saver.cancel()
         }
+    }
+
+    /** Download pressed before the analysis was done: the row was named after the link ("watch"). Give it the title. */
+    private suspend fun nameFromTitle(request: VideoDownload) {
+        val placeholder = fileNameFor(null, request.url)
+        if (dao.get(id)?.name != placeholder) return
+        video.titleOf(request.url, request.pageUrl)?.takeIf { it.isNotBlank() }?.let { dao.rename(id, fileNameFor(it, request.url)) }
     }
 
     private suspend fun publish(files: List<File>, folderUri: String?, title: String? = null) {
