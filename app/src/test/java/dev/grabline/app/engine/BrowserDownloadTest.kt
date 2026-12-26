@@ -195,7 +195,19 @@ class BrowserDownloadTest {
         }
     }
 
-    @Test fun aNewSpeedLimitReachesARunningVideo() {
+    @Test fun aNewSpeedLimitReachesARunningVideo() = speedLimitChange { it }
+
+    /** The run must not end in the moment between stopping the video and queueing it again. */
+    @Test fun aNewSpeedLimitKeepsTheRunGoing() = speedLimitChange { dao ->
+        object : dev.grabline.app.data.PhoneJobDao by dao {
+            override suspend fun setStatusIf(id: Long, from: List<String>, to: String): Int {
+                if (to == "QUEUED" && from.size > 1) kotlinx.coroutines.delay(300)
+                return dao.setStatusIf(id, from, to)
+            }
+        }
+    }
+
+    private fun speedLimitChange(engineDao: (dev.grabline.app.data.PhoneJobDao) -> dev.grabline.app.data.PhoneJobDao) {
         val limits = java.util.concurrent.CopyOnWriteArrayList<Long>()
         val video = object : VideoEngine by StreamEngine() {
             override suspend fun download(request: VideoDownload, onProgress: (VideoProgress) -> Unit): List<File> {
@@ -204,7 +216,7 @@ class BrowserDownloadTest {
                 return listOf(File(request.dir, "Clip.mp4").apply { writeText("film") })
             }
         }
-        val r = Rig(config = EngineConfig(speedLimitKbps = 256), video = video)
+        val r = Rig(config = EngineConfig(speedLimitKbps = 256), video = video, engineDao = engineDao)
         try {
             kotlinx.coroutines.runBlocking {
                 val added = r.engine.add(PhoneAddRequest("https://www.youtube.com/watch?v=x", quality = "best"))

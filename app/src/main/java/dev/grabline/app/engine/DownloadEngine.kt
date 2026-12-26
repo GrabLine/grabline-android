@@ -142,7 +142,11 @@ class DownloadEngine(
                     for (row in queued.take(room.coerceAtLeast(0))) start(row.id, cfg)
                     val seedable = if (torrents != null && !NetworkHold.seedBlocked(cfg, constraints.value)) dao.seedingJobs().filter { !seeders.containsKey(it.id) } else emptyList()
                     for (row in seedable) startSeeder(row.id)
-                    if (runners.isEmpty() && queued.isEmpty() && seeders.isEmpty()) break
+                    if (runners.isEmpty() && queued.isEmpty() && seeders.isEmpty()) {
+                        // [reevaluate] may have stopped a job it is about to queue again; it wakes this loop before it lets go.
+                        if (evalMutex.isLocked) wake.receive() else if (wake.tryReceive().isFailure) break
+                        continue
+                    }
                     // A "Start later" job that comes due while others run is picked up at its time.
                     val upcoming = StartLater.earliestPending(waiting.map { it.startAt }, now)
                     if (upcoming != null) withTimeoutOrNull(StartLater.delayMs(upcoming, now).coerceAtLeast(1)) { wake.receive() }
@@ -184,8 +188,9 @@ class DownloadEngine(
         runners[id] = job
         if (isVideo) videoLimits[id] = cfg.speedLimitKbps
         job.invokeOnCompletion {
-            runners.remove(id, job)
+            // First: once the runner is gone, a new one may start and set its own.
             videoLimits.remove(id)
+            runners.remove(id, job)
             wake.trySend(Unit)
         }
         job.start()
