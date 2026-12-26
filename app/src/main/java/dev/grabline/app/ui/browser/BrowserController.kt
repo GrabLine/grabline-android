@@ -13,6 +13,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.Message
 import android.os.SystemClock
+import android.view.ContextThemeWrapper
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.CookieManager
@@ -139,7 +140,8 @@ class BrowserController(
     private val scope: CoroutineScope,
 ) {
     private val main = Handler(Looper.getMainLooper())
-    private val context = MutableContextWrapper(app)
+    private var dark = false
+    private val context = MutableContextWrapper(themed(app))
 
     val tabs = mutableStateListOf<BrowserTab>()
     var activeId by mutableStateOf<Long?>(null)
@@ -377,10 +379,25 @@ class BrowserController(
 
     // ---- on and off screen ----
 
-    fun attach(activity: Context) { context.baseContext = activity }
+    private var host: Context? = null
+
+    /** Pages read light or dark from the theme of their context, and the app's own window theme is always a dark one. */
+    private fun themed(base: Context): Context =
+        ContextThemeWrapper(base, if (dark) android.R.style.Theme_Material_NoActionBar else android.R.style.Theme_Material_Light_NoActionBar)
+
+    /** The browser is on screen in [activity], in GrabLine's [dark] or light look. */
+    fun attach(activity: Context, dark: Boolean) {
+        val changed = this.dark != dark
+        this.dark = dark
+        host = activity
+        context.baseContext = themed(activity)
+        if (changed) tabs.forEach { t -> t.view?.let { it.dispatchConfigurationChanged(it.resources.configuration) } }
+    }
 
     fun detach(activity: Context) {
-        if (context.baseContext === activity) context.baseContext = app
+        if (host !== activity) return
+        host = null
+        context.baseContext = themed(app)
     }
 
     /** The browser came on screen ([shown]) or left it. A page in the background stops playing and working. */

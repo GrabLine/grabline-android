@@ -55,6 +55,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -112,8 +113,9 @@ fun BrowserScreen(controller: BrowserController, onDownload: (BrowserEvent.Downl
     val download by rememberUpdatedState(onDownload)
 
     LaunchedEffect(controller) { controller.restore() }
-    LifecycleStartEffect(controller, activity) {
-        activity?.let(controller::attach)
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    LifecycleStartEffect(controller, activity, dark) {
+        activity?.let { controller.attach(it, dark) }
         controller.setVisible(true)
         onStopOrDispose {
             controller.setVisible(false)
