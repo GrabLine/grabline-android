@@ -81,6 +81,7 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
+import okhttp3.Protocol
 
 /** Fallback when the PC gives no reason (PROTOCOL.md 16 `failed` default). */
 private const val DEFAULT_FAILED = "Your PC couldn't do that. Try again"
@@ -96,7 +97,9 @@ class AppContainer(context: Context) {
     private val baseClient = OkHttpClient.Builder().build()
     private val appVersion = BuildConfig.VERSION_NAME
     // Downloads read slowly from some servers: 60 s read timeout for the engine (the shared client keeps 10 s).
-    private val engineClient = baseClient.newBuilder().readTimeout(60, TimeUnit.SECONDS).addInterceptor(BrowserUserAgent).build()
+    // HTTP/1.1, so each part of a file has its own connection. Over HTTP/2 they shared one, which was no faster and could
+    // hang for the whole read timeout after pausing and resuming.
+    private val engineClient = baseClient.newBuilder().protocols(listOf(Protocol.HTTP_1_1)).readTimeout(60, TimeUnit.SECONDS).addInterceptor(BrowserUserAgent).build()
     /** The built-in browser's sign-ins, for downloads started in it on this phone. A PC never gets them. */
     val browserSession = WebViewSession(app)
     val video = YoutubeDlVideoEngine(app, browserSession)

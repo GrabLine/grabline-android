@@ -4,13 +4,17 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -19,34 +23,25 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
-import dev.grabline.app.format.ByteText
-import dev.grabline.app.ui.theme.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import dev.grabline.app.ui.theme.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SheetValue
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.first
-import dev.grabline.app.ui.theme.OutlinedButton
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import dev.grabline.app.ui.theme.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -57,28 +52,36 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.grabline.app.R
-import dev.grabline.app.ui.common.SectionTitle
 import dev.grabline.app.browser.BrowserVisit
 import dev.grabline.app.data.AppSettings
 import dev.grabline.app.engine.PhoneEngine
-import dev.grabline.app.ui.settings.folderLabel
-import dev.grabline.app.ui.settings.rememberFolderPicker
+import dev.grabline.app.format.ByteText
 import dev.grabline.app.remote.PcRemote
+import dev.grabline.app.ui.common.SectionTitle
 import dev.grabline.app.ui.downloads.PHONE_ID
 import dev.grabline.app.ui.entry.HttpLinkProbe
 import dev.grabline.app.ui.entry.IncomingLinks
 import dev.grabline.app.ui.entry.LinkKind
 import dev.grabline.app.ui.entry.LinkProbe
 import dev.grabline.app.ui.entry.PasteBox
-import androidx.lifecycle.createSavedStateHandle
+import dev.grabline.app.ui.settings.folderLabel
+import dev.grabline.app.ui.settings.rememberFolderPicker
+import dev.grabline.app.ui.theme.Button
+import dev.grabline.app.ui.theme.LinearProgressIndicator
+import dev.grabline.app.ui.theme.OutlinedButton
+import dev.grabline.app.ui.theme.TextButton
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 
 /**
  * The Add sheet: the targets are this phone (when [phone] is given) and each paired PC.
@@ -441,7 +444,7 @@ private fun LinkSummary(state: AddUiState, onToggle: () -> Unit) {
         // The title arrives while the user is choosing: keep its two lines from the start, or the quality
         // chips slide down under the finger and the wrong one is picked.
         val video = state.showQuality && state.links.size == 1
-        (state.title ?: if (video && state.analysis == AnalysisUi.Loading) stringResource(R.string.add_analysing) else null)?.let {
+        state.title?.let {
             Text(
                 it,
                 style = MaterialTheme.typography.titleMedium,
@@ -516,20 +519,27 @@ private fun DeviceChoice(state: AddUiState, onSelect: (String) -> Unit, onSelect
     }
     val big = LocalDensity.current.fontScale > 1.3f
     if (options.size <= 3 && !big) {
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            options.forEachIndexed { index, o ->
-                SegmentedButton(
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            options.forEach { o ->
+                val colors = MaterialTheme.colorScheme
+                Surface(
                     selected = o.selected,
                     onClick = o.pick,
-                    shape = SegmentedButtonDefaults.itemShape(index, options.size),
-                    modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = o.desc },
-                    label = {
-                        Column {
-                            Text(o.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 48.dp)
+                        .semantics { role = Role.RadioButton; contentDescription = o.desc },
+                    shape = MaterialTheme.shapes.small,
+                    color = if (o.selected) colors.secondaryContainer else colors.surface,
+                    contentColor = if (o.selected) colors.onSecondaryContainer else colors.onSurface,
+                    border = BorderStroke(1.dp, if (o.selected) colors.primary else colors.outlineVariant),
+                ) {
+                    Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(selected = o.selected, onClick = null)
+                        Column(Modifier.padding(start = 8.dp)) {
+                            Text(o.name, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             o.status?.let { Text(it, style = MaterialTheme.typography.labelSmall) }
                         }
-                    },
-                )
+                    }
+                }
             }
         }
     } else {

@@ -35,7 +35,7 @@ APKs.
 ## Each release
 
 1. Run the release checklist in [SPEC.md](SPEC.md): every QA case Pass or
-   Blocked with a reason, device matrix, soak, budgets, bundled yt-dlp current, ad list refreshed (`py -3 scripts/update-ad-hosts.py`).
+   Blocked with a reason, device matrix, soak, budgets, bundled yt-dlp current (`app/src/main/res/raw/ytdlp`, checked against yt-dlp's `SHA2-256SUMS`, and `YtDlpFiles.BUNDLED`), ad list refreshed (`py -3 scripts/update-ad-hosts.py`).
 2. Raise `versionCode` and `versionName` in `app/build.gradle.kts`.
 3. Write `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` (under
    500 characters; it becomes the GitHub release notes and the F-Droid

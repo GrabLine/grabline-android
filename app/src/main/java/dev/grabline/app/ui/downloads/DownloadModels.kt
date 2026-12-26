@@ -6,6 +6,7 @@ import dev.grabline.app.engine.PhoneJob
 import dev.grabline.app.engine.PhoneJobStatus
 import dev.grabline.app.remote.connection.PcLinkState
 import dev.grabline.app.remote.protocol.JobStatus
+import dev.grabline.app.ui.entry.LinkKind
 
 /** Where a download runs. Phone rows arrive in Phase 2. */
 sealed interface Device {
@@ -238,7 +239,13 @@ enum class FileKind {
     }
 }
 
-val DownloadRow.kind: FileKind get() = if (torrent != null) FileKind.Torrent else FileKind.of(name)
+val DownloadRow.kind: FileKind
+    get() {
+        if (torrent != null) return FileKind.Torrent
+        val byName = FileKind.of(name)
+        // A video keeps its title, without an ending, until it is finished.
+        return if (byName == FileKind.Document && LinkKind.classify(url) == LinkKind.VIDEO) FileKind.Video else byName
+    }
 
 /** Plain-words status; the Android version reads strings_downloads.xml. */
 interface StatusStrings {

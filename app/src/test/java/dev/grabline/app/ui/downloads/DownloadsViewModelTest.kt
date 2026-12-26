@@ -95,6 +95,10 @@ class DownloadsViewModelTest {
         assertEquals(FileKind.Program, FileKind.of("app.apk"))
         assertEquals(FileKind.Torrent, FileKind.of("magnet:?xt=urn:btih:abc"))
         assertEquals(FileKind.Document, FileKind.of("no extension"))
+        fun row(name: String, url: String) = DownloadRow("k", Device.Phone, 1, name, url, RowStatus.Downloading)
+        assertEquals(FileKind.Video, row("A clip: part 1. The start", "https://www.youtube.com/watch?v=x").kind)
+        assertEquals(FileKind.Audio, row("A clip.mp3", "https://www.youtube.com/watch?v=x").kind)
+        assertEquals(FileKind.Document, row("notes", "https://example.com/notes").kind)
     }
 
     /** Found on a real phone: a new PC download sat below older phone downloads in All. */
