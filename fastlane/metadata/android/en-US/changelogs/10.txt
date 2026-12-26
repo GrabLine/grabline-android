@@ -1,0 +1,9 @@
+Fixes for videos and the built-in browser.
+
+- YouTube, Vimeo and Dailymotion videos inside other websites can be downloaded.
+- The speed limit now works for videos, also while they download.
+- Videos show their real size, and Open plays the video, not its subtitles.
+- Subtitle languages are shown by name.
+- Clearer messages when a page or server can't be reached.
+- One protected link no longer blocks the others shared with it.
+- New downloads appear at the top; Settings keeps its place.

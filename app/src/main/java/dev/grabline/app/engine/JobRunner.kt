@@ -6,7 +6,10 @@ import dev.grabline.app.data.PhoneJobDao
 import dev.grabline.app.data.PhoneJobRow
 import dev.grabline.app.data.PhoneSegmentRow
 import dev.grabline.app.ui.entry.LinkKind
+import dev.grabline.app.engine.cloud.CloudText
 import java.io.IOException
+import java.net.ConnectException
+import java.net.UnknownHostException
 import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.util.concurrent.atomic.AtomicInteger
@@ -54,6 +57,8 @@ private class Changed : IOException("file changed")
 private class RangesIgnored : IOException("ranges ignored")
 private class Pushback(val code: Int, val retryAfterMs: Long?) : IOException("pushback $code")
 /** The phone lost its network: not the server's fault, so it does not use up the retries. */
+/** The server itself failed (5xx): worth another try, but no fault of the phone's connection. */
+private class ServerError(val code: Int) : IOException("HTTP $code")
 private class Offline : IOException("offline")
 
 internal class Probe(
@@ -204,7 +209,7 @@ internal class JobRunner(private val env: Env, private val id: Long, private val
      * Losing the network is not counted: every connection fails at once then, well before
      * Android reports the network gone, so the job is handed back to wait for it instead.
      */
-    private suspend fun countFailure(): Int {
+    private suspend fun countFailure(cause: IOException? = null): Int {
         if (!env.online()) throw Offline()
         val n = state.failures.incrementAndGet()
         if (n > budget) {
@@ -212,7 +217,13 @@ internal class JobRunner(private val env: Env, private val id: Long, private val
             withTimeoutOrNull(env.networkGraceMs) { while (env.online()) delay(50) }
             if (!env.online()) throw Offline()
             // A server that limits downloads also cuts connections; "check your network" would mislead then.
-            throw Permanent(if (state.pushbacksSeen.get() > 0) EngineText.PUSHBACK else EngineText.CONNECTION, keepScratch = true)
+            val text = when {
+                state.pushbacksSeen.get() > 0 -> EngineText.PUSHBACK
+                cause is ServerError -> EngineText.server(cause.code)
+                cause is UnknownHostException || cause is ConnectException -> CloudText.UNREACHABLE
+                else -> EngineText.CONNECTION
+            }
+            throw Permanent(text, keepScratch = true)
         }
         return n
     }
@@ -229,7 +240,7 @@ internal class JobRunner(private val env: Env, private val id: Long, private val
                 pushbackPause(e.retryAfterMs)
             } catch (e: IOException) {
                 coroutineContext.ensureActive()
-                delay(backoff(countFailure()))
+                delay(backoff(countFailure(e)))
             }
         }
     }
@@ -288,7 +299,7 @@ internal class JobRunner(private val env: Env, private val id: Long, private val
                 401, 403 -> throw Permanent(EngineText.REFUSED)
                 404, 410 -> throw Permanent(EngineText.NOT_FOUND)
                 in 400..499 -> throw Permanent(EngineText.server(resp.code))
-                else -> throw IOException("HTTP ${resp.code}")
+                else -> throw ServerError(resp.code)
             }
         }
     }
@@ -430,7 +441,7 @@ internal class JobRunner(private val env: Env, private val id: Long, private val
                 coroutineContext.ensureActive()
                 if (e is Changed || e is RangesIgnored || e is Offline) throw e
                 if (isNoSpace(e)) throw Permanent(EngineText.OUT_OF_SPACE, keepScratch = true)
-                val n = countFailure()
+                val n = countFailure(e)
                 if (!c.rangeMode) c.plan.restart(seg)
                 delay(backoff(n))
             } finally {
@@ -501,7 +512,7 @@ internal class JobRunner(private val env: Env, private val id: Long, private val
             code == 403 -> throw if (c.plan.totalDone() > 0) Pushback(403, null) else Permanent(EngineText.REFUSED)
             code == 404 || code == 410 -> throw Permanent(EngineText.NOT_FOUND)
             code in 400..499 -> throw Permanent(EngineText.server(code))
-            else -> throw IOException("HTTP $code")
+            else -> throw ServerError(code)
         }
     }
 

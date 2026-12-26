@@ -79,6 +79,8 @@ internal class VideoRunner(
             clipStartSec = job.clipStartSec,
             clipEndSec = job.clipEndSec,
             pageUrl = job.pageUrl,
+            // yt-dlp keeps one limit for a whole run, so what is running now shares it out at the start.
+            speedLimit = cfg.speedLimitKbps.coerceAtLeast(0) * 1024L / dao.runningCount().coerceAtLeast(1),
         )
         val files = try {
             download(request)

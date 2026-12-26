@@ -370,15 +370,16 @@ private fun DownloadList(state: DownloadsUiState, actions: DownloadsActions, sel
         onPauseOrDispose { }
     }
     // A keyed list keeps the old first row in view, so a new download would land just above
-    // the screen. If the user was at the top, follow the new row there.
+    // the screen. If the old first row was in view, follow the new one. No animation: several links
+    // added together would each cut the last one off, and the list would stop halfway.
     val listState = rememberLazyListState()
     val firstKey = state.rows.firstOrNull()?.key
     var shownFirstKey by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(firstKey) {
         val before = shownFirstKey
         shownFirstKey = firstKey
-        if (before != null && firstKey != null && firstKey != before && listState.firstVisibleItemIndex <= 2) {
-            listState.animateScrollToItem(0)
+        if (before != null && firstKey != null && firstKey != before && listState.layoutInfo.visibleItemsInfo.any { it.key == before }) {
+            listState.scrollToItem(0)
         }
     }
     LazyColumn(

@@ -186,6 +186,43 @@ class VideoEngineTest {
         assertEquals(3L, b.etaSeconds)
     }
 
+    @Test fun aJumpingSizeGuessIsNotAnotherStream() {
+        val t = ProgressTracker()
+        t.update(-1f, -1, "[download] Destination: /x/Talk.en.vtt")
+        t.update(100f, 0, "[download] 100% of   30.00KiB at 1.00MiB/s ETA 00:00")
+        t.update(100f, 0, "[download] Destination: /x/Talk.fhls-851.mp4")
+        assertEquals(30L shl 10, t.update(100f, 0, "[hlsnative] Total fragments: 115").downloaded)
+        t.update(60f, 1, "[download]  60.0% of ~ 180.00MiB at 1.00MiB/s ETA 00:01 (frag 0/115)")
+        val p = t.update(2f, 60, "[download]   2.0% of ~ 100.00MiB at 1.00MiB/s ETA 01:00 (frag 1/115)")
+        assertEquals((30L shl 10) + (100L shl 20), p.total)
+        assertEquals((30L shl 10) + (2L shl 20), p.downloaded)
+        // Started over: the same file does not count twice.
+        t.update(2f, 60, "[download] Destination: /x/Talk.fhls-851.mp4")
+        assertEquals((30L shl 10) + (100L shl 20), t.update(1f, 60, "[download]   1.0% of 100.00MiB at 1.00MiB/s ETA 01:00").total)
+    }
+
+    @Test fun theSpeedLimitReachesVideos() {
+        val dir = tmp.newFolder("limit")
+        val none = VideoArgs.download(VideoDownload("https://v.example/x", "best", dir, "job-1", 3))
+        assertFalse("--limit-rate" in none)
+        assertEquals("4", none[none.indexOf("--concurrent-fragments") + 1])
+        val limited = VideoArgs.download(VideoDownload("https://v.example/x", "best", dir, "job-1", 3, speedLimit = 2_097_152))
+        assertEquals("2097152", limited[limited.indexOf("--limit-rate") + 1])
+        assertEquals("1", limited[limited.indexOf("--concurrent-fragments") + 1])
+    }
+
+    @Test fun theVideoComesBeforeItsSubtitles() {
+        val dir = tmp.newFolder("subs")
+        val backend = FakeBackend(onRun = {
+            File(dir, "Talk.en.vtt").writeText("WEBVTT")
+            File(dir, "Talk.mp4").writeText("video")
+        })
+        val files = runBlocking {
+            YoutubeDlVideoEngine(backend).download(VideoDownload("https://v.example/x", "best", dir, "job-1", 3)) { }
+        }
+        assertEquals(listOf("Talk.mp4", "Talk.en.vtt"), files.map { it.name })
+    }
+
     @Test fun downloadReturnsFinishedFilesNotScratch() {
         val dir = tmp.newFolder("job")
         val backend = FakeBackend(onRun = {
@@ -317,5 +354,7 @@ class VideoEngineTest {
         assertEquals("TheBrowser/1.0", backend.lastArgs[backend.lastArgs.indexOf("--user-agent") + 1])
         engine.analyze(page, page)
         assertTrue("yt-dlp knows this site and sends its own headers", "--referer" !in backend.lastArgs && "--user-agent" !in backend.lastArgs)
+        engine.analyze("https://player.vimeo.com/video/76979871", "https://site.com/film?id=1")
+        assertEquals("a player can be locked to its page", "https://site.com/", backend.lastArgs[backend.lastArgs.indexOf("--referer") + 1])
     }
 }

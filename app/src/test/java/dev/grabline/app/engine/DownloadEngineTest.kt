@@ -247,6 +247,11 @@ class DownloadEngineTest {
         assertEquals(EngineText.CONNECTION, job.error)
     }
 
+    @Test fun aServerThatKeepsFailingIsNotCalledABadConnection() = rig(EngineConfig(connectionsPerFile = 1, autoRetry = 1)) {
+        serve(Misbehaving { MockResponse().setResponseCode(500) })
+        assertEquals(EngineText.server(500), download().error)
+    }
+
     @Test fun losingTheNetworkMidDownloadWaitsInsteadOfFailing() = rig(EngineConfig(connectionsPerFile = 4, autoRetry = 0)) { // QA-19
         // On a real phone every connection drops at once, before Android reports the network gone;
         // none of those drops may count against the retries.

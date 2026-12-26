@@ -175,6 +175,9 @@ interface PhoneJobDao {
     suspend fun clearProgress(id: Long)
 
     /** Video jobs report whole-job progress, not segments. */
+    @Query("SELECT COUNT(*) FROM phone_jobs WHERE status = 'DOWNLOADING'")
+    suspend fun runningCount(): Int
+
     @Query("UPDATE phone_jobs SET downloaded = :downloaded, total = :total, connections = 1 WHERE id = :id AND status = 'DOWNLOADING'")
     suspend fun saveVideoProgress(id: Long, downloaded: Long, total: Long?)
 

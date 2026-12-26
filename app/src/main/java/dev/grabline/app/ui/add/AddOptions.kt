@@ -1,6 +1,7 @@
 package dev.grabline.app.ui.add
 
 import dev.grabline.app.engine.video.SubtitleTrack
+import java.util.Locale
 import dev.grabline.app.engine.video.VideoFormat
 import dev.grabline.app.remote.protocol.QualityOption as PcQuality
 
@@ -85,7 +86,12 @@ object FormatMapping {
         )
     }.take(MAX_ROWS)
 
-    fun subtitleLabel(t: SubtitleTrack): String = (t.name?.takeIf { it.isNotBlank() } ?: t.lang) + if (t.auto) " (auto)" else ""
+    /** The site's own name for the track, or the language's name in [locale]: many sites give only a code such as "et". */
+    fun subtitleLabel(t: SubtitleTrack, locale: Locale): String {
+        val name = t.name?.takeIf { it.isNotBlank() && it != t.lang }
+            ?: Locale.forLanguageTag(t.lang.replace('_', '-')).getDisplayName(locale).replaceFirstChar { it.titlecase(locale) }.ifBlank { t.lang }
+        return name + if (t.auto) " (auto)" else ""
+    }
 }
 
 /** Clip start and end as typed: "90", "1:30" or "1:02:03". */

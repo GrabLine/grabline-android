@@ -1,11 +1,13 @@
 package dev.grabline.app.ui.add
 
 import dev.grabline.app.engine.video.AnalysisParser
+import dev.grabline.app.engine.video.SubtitleTrack
 import dev.grabline.app.engine.video.VideoArgs
 import dev.grabline.app.engine.video.VideoDownload
 import dev.grabline.app.engine.video.VideoFormat
 import dev.grabline.app.remote.protocol.QualityOption
 import java.io.File
+import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -13,6 +15,17 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AddOptionsTest {
+    @Test fun subtitlesShowALanguageNameNotACode() {
+        fun label(lang: String, name: String? = null, auto: Boolean = false) =
+            FormatMapping.subtitleLabel(SubtitleTrack(lang, name, auto), Locale.ENGLISH)
+        assertEquals("Estonian", label("et"))
+        assertEquals("Portuguese (Brazil)", label("pt-br"))
+        assertEquals("Chinese (China)", label("zh_CN"))
+        assertEquals("German (auto)", label("de", auto = true))
+        assertEquals("English (original)", label("en", "English (original)"))
+        assertEquals("Allemand", FormatMapping.subtitleLabel(SubtitleTrack("de", "de"), Locale.FRENCH))
+    }
+
     @Test fun codecsGetFamiliarNames() {
         assertEquals("H.264", FormatMapping.codecName("avc1.640028"))
         assertEquals("H.265", FormatMapping.codecName("hev1.1.6.L93"))
