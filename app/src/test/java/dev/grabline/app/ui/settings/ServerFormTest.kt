@@ -1,5 +1,6 @@
 package dev.grabline.app.ui.settings
 
+import dev.grabline.app.engine.cloud.AccountSecrets
 import dev.grabline.app.engine.cloud.CloudAccount
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -26,6 +27,15 @@ class ServerFormTest {
         assertEquals("", s.password)
         assertEquals("pp", s.passphrase)
         assertEquals("KEY\n", s.privateKey)
+    }
+
+    @Test fun aPassphraseTypedLaterGoesWithTheSavedKey() {
+        val form = ServerForm(service = "sftp", host = "h", useKey = true, keepKey = true)
+        val saved = AccountSecrets(privateKey = "KEY\n", passphrase = "wrong")
+        assertNull(form.secrets(saved))
+        assertEquals(AccountSecrets(privateKey = "KEY\n", passphrase = "right"), form.copy(passphrase = "right").secrets(saved))
+        assertNull("a key that cannot be read is never overwritten", form.copy(passphrase = "right").secrets(null))
+        assertEquals(AccountSecrets(privateKey = "NEW\n"), form.copy(privateKey = "NEW").secrets(saved))
     }
 
     @Test fun accountDropsS3FieldsForOtherServices() {

@@ -23,6 +23,7 @@
     <string name="add_checking_link">Verificando o link…</string>
     <string name="add_analyse_retry">Tentar novamente</string>
     <string name="add_analyse_failed_best">Você ainda pode baixar na melhor qualidade.</string>
+    <string name="add_sign_in_here">Este site pede que você entre primeiro. Feche isto, entre na sua conta na página e toque em Baixar de novo</string>
     <string name="add_queue">Fila</string>
     <string name="add_queue_default">Padrão</string>
     <string name="add_folder">Pasta</string>

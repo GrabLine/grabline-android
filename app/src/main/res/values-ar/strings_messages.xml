@@ -3,6 +3,7 @@
     <string name="msg_no_resume">لا يدعم هذا الخادم الاستئناف؛ وسيبدأ التنزيل من جديد إذا انقطع</string>
     <string name="msg_file_changed">تغيّر الملف على الخادم، لذلك بدأ التنزيل من جديد</string>
     <string name="msg_site_refused">رفض الموقع هذا التنزيل. افتحه في متصفحك وحاول من هناك مرة أخرى</string>
+    <string name="msg_site_sign_in">يطلب هذا الموقع تسجيل الدخول أولاً. افتحه في متصفح GrabLine وسجّل الدخول، ثم اضغط على تنزيل هناك</string>
     <string name="msg_compressed">أرسل الخادم هذا الملف مضغوطًا، لذلك لا يمكن حفظه بأمان</string>
     <string name="msg_wrong_range">أرسل الخادم الجزء الخطأ من الملف، لذلك أُوقف التنزيل حفاظًا على الأمان</string>
     <string name="msg_pushback">يواصل الخادم رفض هذا التنزيل. حاول مرة أخرى لاحقًا</string>

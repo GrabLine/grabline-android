@@ -275,7 +275,10 @@ private fun DetailsBody(
         if (row.status == RowStatus.Failed) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(stringResource(R.string.detail_failed_what_to_try), style = MaterialTheme.typography.titleSmall)
-                Text(stringResource(if (row.isPhone) R.string.detail_phone_failed_advice else R.string.detail_failed_advice))
+                // A missing sign-in already says what to do, and Retry would only fail again.
+                if (row.error != VideoText.SIGN_IN) {
+                    Text(stringResource(if (row.isPhone) R.string.detail_phone_failed_advice else R.string.detail_failed_advice))
+                }
                 if (row.isPhone && row.error == VideoText.SITE_CHANGED) UpdateEnginePrompt(onRetry = { onAction(RowAction.Retry) })
                 val page = row.browserUrl
                 if (page != null && onOpenInBrowser != null) {

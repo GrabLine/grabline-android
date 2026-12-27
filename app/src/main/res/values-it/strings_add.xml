@@ -23,6 +23,7 @@
     <string name="add_checking_link">Controllo del link…</string>
     <string name="add_analyse_retry">Riprova</string>
     <string name="add_analyse_failed_best">Puoi comunque scaricare alla qualità migliore.</string>
+    <string name="add_sign_in_here">Questo sito chiede prima di accedere. Chiudi questa finestra, accedi nella pagina e tocca di nuovo Scarica</string>
     <string name="add_queue">Coda</string>
     <string name="add_queue_default">Predefinita</string>
     <string name="add_folder">Cartella</string>

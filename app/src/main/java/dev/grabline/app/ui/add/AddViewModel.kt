@@ -46,7 +46,7 @@ import kotlinx.coroutines.launch
 data class PcOption(val id: String, val name: String, val online: Boolean)
 
 /** UNAVAILABLE: the site says there is nothing to save (a live stream, a removed video); starting would only fail. */
-enum class FailureReason { NO_MEDIA, DRM, SITE_CHANGED, UNAVAILABLE, OTHER }
+enum class FailureReason { NO_MEDIA, DRM, SITE_CHANGED, UNAVAILABLE, SIGN_IN, OTHER }
 
 sealed interface AnalysisUi {
     data object Idle : AnalysisUi
@@ -502,6 +502,7 @@ class AddViewModel(
         VideoFailure.DRM -> FailureReason.DRM
         VideoFailure.SITE_CHANGED -> FailureReason.SITE_CHANGED
         VideoFailure.LIVE, VideoFailure.NOT_FOUND, VideoFailure.NO_VIDEO -> FailureReason.UNAVAILABLE
+        VideoFailure.SIGN_IN -> FailureReason.SIGN_IN
         else -> FailureReason.OTHER
     }
 
@@ -545,9 +546,10 @@ class AddViewModel(
         val analysis = if (online || isPhone) t.analysis else AnalysisUi.Idle
         val refusal = if (isPhone) l.links.firstNotNullOfOrNull { DrmGuard.refusal(it) } else null
         val refused = if (refusal != null) l.links.count { DrmGuard.refusal(it) != null } else 0
+        val refusedUpFront = refusal.takeIf { refused == l.links.size }
         val blocked = if (isPhone) {
-            refusal.takeIf { refused == l.links.size }
-                ?: (analysis as? AnalysisUi.Failed)?.takeIf { it.reason == FailureReason.DRM || it.reason == FailureReason.UNAVAILABLE }?.message
+            refusedUpFront
+                ?: (analysis as? AnalysisUi.Failed)?.takeIf { it.reason in BLOCKING }?.message
         } else {
             null
         }
@@ -580,7 +582,8 @@ class AddViewModel(
         val showChecksum = isPhone && single && !allPages && !notDownloadable
         val target = when {
             pcId != null && online && single && kinds[0] == LinkKind.VIDEO -> AnalyzeTarget(pcId, l.links[0], t.retry)
-            isPhone && phone?.video != null && single && kinds[0] == LinkKind.VIDEO && blocked == null ->
+            isPhone && phone?.video != null && single && kinds[0] == LinkKind.VIDEO && refusedUpFront == null ->
+                // Never tied to [blocked]: that comes from the answer, and dropping the question would drop the answer and ask again.
                 AnalyzeTarget(PHONE_ID, l.links[0], t.retry)
             else -> null
         }
@@ -645,6 +648,8 @@ class AddViewModel(
 
     companion object {
         private const val PROBES_AT_ONCE = 4
+        /** Trying anyway can't work: say why instead of offering Download. */
+        private val BLOCKING = setOf(FailureReason.DRM, FailureReason.UNAVAILABLE)
         const val LINKS = "add_links"
         const val TITLE = "add_title"
         const val PC = "add_pc"

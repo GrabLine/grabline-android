@@ -214,8 +214,14 @@ private fun ServerEditor(store: CredentialStore, account: CloudAccount?, onDone:
                     onClick = {
                         tried = true
                         if (form.problem() == null) scope.launch {
-                            store.save(form.account(account?.id ?: 0L), form.secrets())
-                            onDone()
+                            val secrets = form.secrets(account?.let { store.secretsFor(it) })
+                            if (secrets == null && form.useKey && form.passphrase.isNotEmpty()) {
+                                // The saved key cannot be read, so the passphrase has nothing to go with: ask for the key.
+                                form = form.copy(keepKey = false)
+                            } else {
+                                store.save(form.account(account?.id ?: 0L), secrets)
+                                onDone()
+                            }
                         }
                     },
                     modifier = Modifier.heightIn(min = 48.dp),

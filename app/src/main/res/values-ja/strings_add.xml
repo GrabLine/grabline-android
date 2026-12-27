@@ -23,6 +23,7 @@
     <string name="add_checking_link">リンクを確認中…</string>
     <string name="add_analyse_retry">再試行</string>
     <string name="add_analyse_failed_best">最高画質でダウンロードすることはできます。</string>
+    <string name="add_sign_in_here">このサイトでは先にログインが必要です。これを閉じてページでログインし、もう一度ダウンロードをタップしてください</string>
     <string name="add_queue">キュー</string>
     <string name="add_queue_default">デフォルト</string>
     <string name="add_folder">フォルダ</string>

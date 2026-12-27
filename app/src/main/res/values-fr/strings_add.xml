@@ -23,6 +23,7 @@
     <string name="add_checking_link">Vérification du lien…</string>
     <string name="add_analyse_retry">Réessayer</string>
     <string name="add_analyse_failed_best">Vous pouvez quand même télécharger la meilleure qualité.</string>
+    <string name="add_sign_in_here">Ce site demande de vous connecter d\'abord. Fermez ceci, connectez-vous sur la page, puis appuyez à nouveau sur Télécharger</string>
     <string name="add_queue">File</string>
     <string name="add_queue_default">Par défaut</string>
     <string name="add_folder">Dossier</string>

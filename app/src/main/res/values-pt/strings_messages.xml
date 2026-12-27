@@ -3,6 +3,7 @@
     <string name="msg_no_resume">Este servidor não consegue retomar; o download recomeçará se for interrompido</string>
     <string name="msg_file_changed">O arquivo mudou no servidor, por isso recomeçou</string>
     <string name="msg_site_refused">O site recusou este download. Abra-o no navegador e tente novamente a partir de lá</string>
+    <string name="msg_site_sign_in">Este site pede que você entre primeiro. Abra-o no navegador do GrabLine, entre na sua conta e toque em Baixar lá</string>
     <string name="msg_compressed">O servidor enviou este arquivo compactado, então ele não pode ser salvo com segurança</string>
     <string name="msg_wrong_range">O servidor enviou a parte errada do arquivo, então o download foi interrompido por segurança</string>
     <string name="msg_pushback">O servidor continua recusando este download. Tente novamente mais tarde</string>

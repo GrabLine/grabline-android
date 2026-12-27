@@ -3,6 +3,7 @@
     <string name="msg_no_resume">Dieser Server kann nicht fortsetzen; der Download beginnt bei einer Unterbrechung von vorn</string>
     <string name="msg_file_changed">Die Datei hat sich auf dem Server geändert, deshalb wurde neu begonnen</string>
     <string name="msg_site_refused">Die Seite hat diesen Download abgelehnt. Öffne ihn in deinem Browser und versuche es von dort aus erneut</string>
+    <string name="msg_site_sign_in">Diese Seite verlangt zuerst eine Anmeldung. Öffne sie im Browser von GrabLine, melde dich an und tippe dort auf Herunterladen</string>
     <string name="msg_compressed">Der Server hat diese Datei komprimiert gesendet, deshalb kann sie nicht sicher gespeichert werden</string>
     <string name="msg_wrong_range">Der Server hat den falschen Teil der Datei gesendet, deshalb wurde der Download zur Sicherheit gestoppt</string>
     <string name="msg_pushback">Der Server weist diesen Download immer wieder ab. Versuche es später erneut</string>

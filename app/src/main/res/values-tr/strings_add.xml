@@ -23,6 +23,7 @@
     <string name="add_checking_link">Bağlantı denetleniyor…</string>
     <string name="add_analyse_retry">Yeniden dene</string>
     <string name="add_analyse_failed_best">En iyi kalitede yine de indirebilirsin.</string>
+    <string name="add_sign_in_here">Bu site önce oturum açmanı istiyor. Bunu kapat, sayfada oturum aç, sonra tekrar İndir\'e dokun</string>
     <string name="add_queue">Kuyruk</string>
     <string name="add_queue_default">Varsayılan</string>
     <string name="add_folder">Klasör</string>

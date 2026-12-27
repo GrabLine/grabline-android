@@ -23,6 +23,7 @@
     <string name="add_checking_link">جارٍ فحص الرابط…</string>
     <string name="add_analyse_retry">إعادة المحاولة</string>
     <string name="add_analyse_failed_best">لا يزال بإمكانك التنزيل بأفضل جودة.</string>
+    <string name="add_sign_in_here">يطلب هذا الموقع تسجيل الدخول أولاً. أغلق هذه النافذة وسجّل الدخول في الصفحة، ثم اضغط على تنزيل مرة أخرى</string>
     <string name="add_queue">قائمة الانتظار</string>
     <string name="add_queue_default">افتراضي</string>
     <string name="add_folder">المجلد</string>

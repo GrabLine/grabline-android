@@ -28,9 +28,11 @@ Status: todo / doing / review / done. Repo: **D** = desktop worktree `GrabLine-p
 
 **v0.2.0 (2026-12-26):** built-in browser (WebView, tabs, bookmarks, history, ad blocking, media finding), downloads that carry the browser visit (Room schema 9), link box on Downloads and in the + sheet, simpler Add sheet; then one look with the desktop app: its icons, state colours and words, grouped cards, a button on every row, search, pause all, chip counts and statistics. 665 unit tests and lint pass. On the emulator: 54 on-device tests, and by hand a file behind a sign-in, a new-window download, a stream, pop-ups, ads, rotation, dark, Arabic, 200% text, tablet width and an update from the signed 0.1.7. Video starts faster: yt-dlp 2026.12.12 is bundled (`res/raw/ytdlp`, version in `YtDlpFiles.BUNDLED`; bump both together) and unpacked so Python keeps its compiled code, YouTube is asked without its JavaScript puzzle first, and a download uses the analysis the Add sheet made. File downloads use HTTP/1.1, one connection per part. Links with a common file ending are never asked about first.
 
+**v0.2.3 (2026-12-27):** the last untested parts, checked on the Redmi 12: SFTP (password and private key), WebDAV and S3 against real servers, pause and resume, a changed host key, Only while charging, the ad blocker. Fixed: a refused video (removed, live, no video) was asked about without end and never said why; a missing sign-in now says so and opens the page in GrabLine's browser; a passphrase typed for a saved key was dropped; a key that cannot be opened was reported as a refused login; analysis errors were not translated.
+
 **v0.2.2 (2026-12-27; the v0.2.1 tag was never published, its build failed on a timing fault in the speed limit):** fixes from a full pass on a Redmi 12 (Android 15): players of video sites inside other pages, the speed limit for videos, video sizes, the row name of a video with subtitles, subtitle languages by name, an own page for addresses that cannot be reached, clearer server errors, protected links in a group, the list following new rows, the scroll position of Settings. 678 unit tests and lint pass.
 
-**Next step:** SFTP, WebDAV and S3 downloads and "Only while charging" by hand on a real phone. Native-speaker translation review is still open.
+**Next step:** a download from a site where the user is signed in, on a real phone (needs a person to sign in). Native-speaker translation review is still open.
 
 ## Phase 0 - Setup
 

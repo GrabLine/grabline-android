@@ -80,7 +80,7 @@ data class VideoAnalysis(
 )
 
 /** Why a video job or analysis failed. */
-enum class VideoFailure { DRM, NO_MEDIA, NO_VIDEO, SITE_CHANGED, REFUSED, NOT_FOUND, LIVE, NO_SPACE, CONNECTION, TIMEOUT, UNEXPECTED }
+enum class VideoFailure { DRM, NO_MEDIA, NO_VIDEO, SITE_CHANGED, REFUSED, SIGN_IN, NOT_FOUND, LIVE, NO_SPACE, CONNECTION, TIMEOUT, UNEXPECTED }
 
 class VideoException(val failure: VideoFailure, message: String, cause: Throwable? = null) : Exception(message, cause)
 
@@ -166,6 +166,7 @@ object VideoText {
     const val SITE_CHANGED = "This site changed. Update the video engine?"
     const val SITE_CHANGED_MANUAL = "This site changed. Update the video engine in About, then try again"
     const val REFUSED = "The site refused this download. Open it in your browser and try again from there"
+    const val SIGN_IN = "This site wants you to sign in first. Open it in GrabLine's browser, sign in, then tap Download there"
     const val NOT_FOUND = "The site says this video isn't there any more"
     const val LIVE = "Live streams and premieres can't be saved yet. Try again once it has ended"
     const val NO_SPACE = "There is no space left on this phone. Free some up and try again"
@@ -181,6 +182,7 @@ object VideoText {
         VideoFailure.NO_VIDEO -> NO_VIDEO
         VideoFailure.SITE_CHANGED -> SITE_CHANGED
         VideoFailure.REFUSED -> REFUSED
+        VideoFailure.SIGN_IN -> SIGN_IN
         VideoFailure.NOT_FOUND -> NOT_FOUND
         VideoFailure.LIVE -> LIVE
         VideoFailure.NO_SPACE -> NO_SPACE
@@ -209,12 +211,15 @@ object VideoErrors {
             // A country block is a refusal, not a missing video.
             "in your country" in t || "your location" in t || "geo restrict" in t || "geo-restrict" in t ->
                 VideoFailure.REFUSED
+            // YouTube says this to busy networks, whoever is asking; the next try often works.
+            "not a bot" in t -> VideoFailure.REFUSED
+            "protected by a password" in t || "--video-password" in t -> VideoFailure.REFUSED
             // Needing a login beats "not available": Instagram says both in one sentence.
-            "http error 403" in t || "http error 401" in t || "sign in" in t || "log in" in t || "login required" in t ||
+            "sign in" in t || "log in" in t || "login required" in t ||
                 "private video" in t || "members-only" in t || "members only" in t || "join this channel" in t ||
                 "premium" in t || "age-restricted" in t || "confirm your age" in t || "authentication" in t || "--cookies" in t ||
-                "is protected" in t || "nsfw" in t ||
-                "impersonat" in t -> VideoFailure.REFUSED
+                "is protected" in t || "nsfw" in t -> VideoFailure.SIGN_IN
+            "http error 403" in t || "http error 401" in t || "impersonat" in t -> VideoFailure.REFUSED
             "http error 404" in t || "http error 410" in t || "video unavailable" in t || "has been removed" in t ||
                 "does not exist" in t || "is unavailable" in t || "is not available" in t || "no longer available" in t ||
                 "account associated with this video has been terminated" in t -> VideoFailure.NOT_FOUND

@@ -3,6 +3,7 @@
     <string name="msg_no_resume">Bu sunucu kaldığı yerden devam edemiyor; kesilirse baştan başlayacak</string>
     <string name="msg_file_changed">Dosya sunucuda değişti, bu yüzden baştan başladı</string>
     <string name="msg_site_refused">Site bu indirmeyi reddetti. Tarayıcında aç ve oradan tekrar dene</string>
+    <string name="msg_site_sign_in">Bu site önce oturum açmanı istiyor. GrabLine\'ın tarayıcısında aç, oturum aç, sonra orada İndir\'e dokun</string>
     <string name="msg_compressed">Sunucu bu dosyayı sıkıştırılmış gönderdi, bu yüzden güvenli şekilde kaydedilemiyor</string>
     <string name="msg_wrong_range">Sunucu dosyanın yanlış bölümünü gönderdi, bu yüzden güvenlik için indirme durduruldu</string>
     <string name="msg_pushback">Sunucu bu indirmeyi sürekli geri çeviriyor. Daha sonra tekrar dene</string>

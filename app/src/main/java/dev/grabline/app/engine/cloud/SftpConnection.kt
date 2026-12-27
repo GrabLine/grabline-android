@@ -91,7 +91,11 @@ class SftpConnection(private val c: CloudConnection, hostKeys: HostKeyStore) : R
                 }
                 val keys = try {
                     ssh.loadKeys(c.privateKey, null, if (c.passphrase.isEmpty()) null else finder)
+                        // Opened here: during the login, a wrong passphrase would look like a refusal by the server.
+                        .also { it.private }
                 } catch (e: IOException) {
+                    throw CloudException(CloudText.NO_KEY, e)
+                } catch (e: RuntimeException) { // a damaged key, or a cipher sshj does not know
                     throw CloudException(CloudText.NO_KEY, e)
                 }
                 ssh.authPublickey(user, keys)

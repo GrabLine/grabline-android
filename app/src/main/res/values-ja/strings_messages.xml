@@ -3,6 +3,7 @@
     <string name="msg_no_resume">このサーバーは再開に対応していません。中断すると最初からやり直します</string>
     <string name="msg_file_changed">サーバー上のファイルが変更されたため、最初からやり直しました</string>
     <string name="msg_site_refused">サイトがこのダウンロードを拒否しました。ブラウザーで開き、そこからもう一度お試しください</string>
+    <string name="msg_site_sign_in">このサイトでは先にログインが必要です。GrabLine のブラウザで開いてログインし、そこでダウンロードをタップしてください</string>
     <string name="msg_compressed">サーバーがこのファイルを圧縮して送ってきたため、安全に保存できません</string>
     <string name="msg_wrong_range">サーバーがファイルの誤った部分を送ってきたため、安全のためダウンロードを停止しました</string>
     <string name="msg_pushback">サーバーがこのダウンロードを繰り返し拒否しています。しばらくしてからもう一度お試しください</string>

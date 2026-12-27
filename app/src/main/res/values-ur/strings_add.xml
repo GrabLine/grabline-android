@@ -23,6 +23,7 @@
     <string name="add_checking_link">لنک کی جانچ ہو رہی ہے…</string>
     <string name="add_analyse_retry">دوبارہ کوشش کریں</string>
     <string name="add_analyse_failed_best">آپ پھر بھی بہترین معیار میں ڈاؤن لوڈ کر سکتے ہیں۔</string>
+    <string name="add_sign_in_here">یہ سائٹ پہلے سائن اِن کرنے کو کہتی ہے۔ اسے بند کریں، صفحے پر سائن اِن کریں، پھر دوبارہ ڈاؤن لوڈ کریں پر ٹیپ کریں</string>
     <string name="add_queue">قطار</string>
     <string name="add_queue_default">ڈیفالٹ</string>
     <string name="add_folder">فولڈر</string>
