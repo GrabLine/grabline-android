@@ -3,6 +3,7 @@
     <string name="msg_no_resume">此服务器不支持断点续传；如果中断将重新开始</string>
     <string name="msg_file_changed">服务器上的文件已更改，因此已重新开始</string>
     <string name="msg_site_refused">该网站拒绝了此下载。请在浏览器中打开，然后从那里重试</string>
+    <string name="msg_site_sign_in">该网站要求先登录。请在 GrabLine 的浏览器中打开并登录，然后在那里点按下载</string>
     <string name="msg_compressed">服务器以压缩形式发送了此文件，因此无法安全保存</string>
     <string name="msg_wrong_range">服务器发送了文件的错误部分，为安全起见已停止下载</string>
     <string name="msg_pushback">服务器一直拒绝此下载。请稍后重试</string>

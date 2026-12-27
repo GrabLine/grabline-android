@@ -3,6 +3,7 @@
     <string name="msg_no_resume">Ce serveur ne peut pas reprendre un téléchargement ; il recommencera en cas d\'interruption</string>
     <string name="msg_file_changed">Le fichier a changé sur le serveur, le téléchargement a donc recommencé</string>
     <string name="msg_site_refused">Le site a refusé ce téléchargement. Ouvrez-le dans votre navigateur et réessayez à partir de là</string>
+    <string name="msg_site_sign_in">Ce site demande de vous connecter d\'abord. Ouvrez-le dans le navigateur de GrabLine, connectez-vous, puis appuyez sur Télécharger</string>
     <string name="msg_compressed">Le serveur a envoyé ce fichier compressé, il ne peut donc pas être enregistré en toute sécurité</string>
     <string name="msg_wrong_range">Le serveur a envoyé la mauvaise partie du fichier, le téléchargement a donc été arrêté par sécurité</string>
     <string name="msg_pushback">Le serveur continue de refuser ce téléchargement. Réessayez plus tard</string>

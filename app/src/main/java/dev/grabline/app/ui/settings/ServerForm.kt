@@ -37,14 +37,17 @@ data class ServerForm(
 
     /**
      * The secrets to store, or null to keep the saved ones (nothing was typed).
-     * Switching between password and key clears the one that is no longer used.
+     * Switching between password and key clears the one that is no longer used. A passphrase typed on its own goes with
+     * the key in [saved]; if that key cannot be read, null leaves what is stored alone.
      */
-    fun secrets(): AccountSecrets? {
+    fun secrets(saved: AccountSecrets? = null): AccountSecrets? {
         val key = service == "sftp" && useKey
-        val typed = if (key) privateKey.isNotBlank() || (passphrase.isNotEmpty() && !keepKey) else password.isNotEmpty()
+        val typed = if (key) privateKey.isNotBlank() || passphrase.isNotEmpty() else password.isNotEmpty()
         if (!typed) return null
         return if (key) {
-            AccountSecrets(privateKey = privateKey.trim() + "\n", passphrase = passphrase)
+            val pem = if (privateKey.isNotBlank()) privateKey.trim() + "\n" else saved?.privateKey.orEmpty()
+            if (pem.isBlank()) return null
+            AccountSecrets(privateKey = pem, passphrase = passphrase)
         } else {
             AccountSecrets(password = password)
         }

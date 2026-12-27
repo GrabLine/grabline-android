@@ -3,6 +3,7 @@
     <string name="msg_no_resume">Questo server non può riprendere; ricomincerà se interrotto</string>
     <string name="msg_file_changed">Il file è cambiato sul server, quindi è ripartito da capo</string>
     <string name="msg_site_refused">Il sito ha rifiutato questo download. Aprilo nel browser e riprova da lì</string>
+    <string name="msg_site_sign_in">Questo sito chiede prima di accedere. Aprilo nel browser di GrabLine, accedi e poi tocca Scarica da lì</string>
     <string name="msg_compressed">Il server ha inviato questo file compresso, quindi non può essere salvato in modo sicuro</string>
     <string name="msg_wrong_range">Il server ha inviato la parte sbagliata del file, quindi il download è stato interrotto per sicurezza</string>
     <string name="msg_pushback">Il server continua a rifiutare questo download. Riprova più tardi</string>

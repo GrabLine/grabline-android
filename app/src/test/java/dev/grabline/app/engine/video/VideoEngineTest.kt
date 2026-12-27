@@ -153,7 +153,7 @@ class VideoEngineTest {
         assertEquals(VideoFailure.LIVE, VideoErrors.classify("ERROR: [youtube] x: This live event will begin in 3 hours."))
         assertEquals(VideoFailure.LIVE, VideoErrors.classify("ERROR: [youtube] x: Premieres in 2 days"))
         assertEquals(VideoFailure.REFUSED, VideoErrors.classify("ERROR: [youtube] x: Video unavailable. This video contains content from X, who has blocked it in your country"))
-        assertEquals(VideoFailure.REFUSED, VideoErrors.classify("ERROR: [youtube] x: Join this channel to get access to members-only content"))
+        assertEquals(VideoFailure.SIGN_IN, VideoErrors.classify("ERROR: [youtube] x: Join this channel to get access to members-only content"))
         assertEquals(VideoFailure.REFUSED, VideoErrors.classify("ERROR: [youtube] x: Sign in to confirm you're not a bot"))
         assertEquals("This site changed. Update the video engine?", VideoText.forFailure(VideoFailure.SITE_CHANGED))
     }
@@ -272,10 +272,13 @@ class VideoEngineTest {
     @Test fun socialSiteErrorsGetSpecificReasons() {
         assertEquals(VideoFailure.NO_VIDEO, VideoErrors.classify("ERROR: [twitter] 1: No video could be found in this tweet"))
         assertEquals(VideoFailure.NO_VIDEO, VideoErrors.classify("ERROR: [instagram] x: There is no video in this post"))
-        assertEquals(VideoFailure.REFUSED, VideoErrors.classify("ERROR: [Reddit] 6rrwyj: Account authentication is required. Use --cookies-from-browser or --cookies for the authentication."))
-        assertEquals(VideoFailure.REFUSED, VideoErrors.classify("ERROR: [Instagram] x: Requested content is not available, rate-limit reached or login required"))
-        assertEquals(VideoFailure.REFUSED, VideoErrors.classify("ERROR: [twitter] x: NSFW tweet requires authentication"))
-        assertEquals(VideoFailure.REFUSED, VideoErrors.classify("ERROR: [twitter] x: This Tweet is protected"))
+        assertEquals(VideoFailure.SIGN_IN, VideoErrors.classify("ERROR: [Reddit] 6rrwyj: Account authentication is required. Use --cookies-from-browser or --cookies for the authentication."))
+        assertEquals(VideoFailure.SIGN_IN, VideoErrors.classify("ERROR: [Instagram] x: Requested content is not available, rate-limit reached or login required"))
+        assertEquals(VideoFailure.SIGN_IN, VideoErrors.classify("ERROR: [twitter] x: NSFW tweet requires authentication"))
+        assertEquals(VideoFailure.SIGN_IN, VideoErrors.classify("ERROR: [twitter] x: This Tweet is protected"))
+        assertEquals(VideoFailure.REFUSED, VideoErrors.classify("ERROR: [vimeo] 1: This video is protected by a password, use the --video-password option"))
+        assertEquals(VideoFailure.SIGN_IN, VideoErrors.classify("ERROR: [youtube] x: Sign in to confirm your age. This video may be inappropriate for some users"))
+        assertEquals(VideoFailure.SIGN_IN, VideoErrors.classify("ERROR: [instagram:story] You need to log in to access this content"))
         assertEquals(VideoFailure.CONNECTION, VideoErrors.classify("ERROR: [download] Got error: [Errno 7] No address associated with hostname. Giving up after 3 retries"))
         assertEquals(VideoFailure.REFUSED, VideoErrors.classify("WARNING: [kick:clip] The extractor is attempting impersonation, but no impersonate target is available."))
         assertEquals("There's no video at this link", VideoText.forFailure(VideoFailure.NO_VIDEO))
@@ -331,7 +334,7 @@ class VideoEngineTest {
         val backend = SignInBackend()
         val session = CookieSession("jar")
         val e = runCatching { YoutubeDlVideoEngine(backend, session = session, cookieDir = tmp.root).analyze(page) }.exceptionOrNull()
-        assertEquals(VideoFailure.REFUSED, (e as VideoException).failure)
+        assertEquals(VideoFailure.SIGN_IN, (e as VideoException).failure)
         assertEquals(1, backend.calls.size)
         assertEquals(0, session.asked)
     }
@@ -342,7 +345,7 @@ class VideoEngineTest {
         assertEquals(1, changed.calls.size)
         val none = SignInBackend()
         val e = runCatching { YoutubeDlVideoEngine(none, session = CookieSession(null), cookieDir = tmp.root).analyze(page, page) }.exceptionOrNull()
-        assertEquals(VideoFailure.REFUSED, (e as VideoException).failure)
+        assertEquals(VideoFailure.SIGN_IN, (e as VideoException).failure)
         assertEquals(1, none.calls.size)
     }
 

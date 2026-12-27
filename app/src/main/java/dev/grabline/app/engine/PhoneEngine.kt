@@ -125,7 +125,8 @@ data class PhoneJob(
 ) {
     /** The site turned the download away or sent a page: looking at it in the browser is the way forward. */
     val needsBrowser: Boolean get() = status == PhoneJobStatus.FAILED && !isTransfer && !isCloud && torrent == null &&
-        (error == EngineText.REFUSED || error == EngineText.PAGE_INSTEAD || error == dev.grabline.app.engine.video.VideoText.REFUSED)
+        (error == EngineText.REFUSED || error == EngineText.PAGE_INSTEAD || error == dev.grabline.app.engine.video.VideoText.REFUSED ||
+            error == dev.grabline.app.engine.video.VideoText.SIGN_IN)
 
     /** Failed because the site changed: offer "Update the video engine?" (only when the setting asks). */
     val needsEngineUpdate: Boolean get() = status == PhoneJobStatus.FAILED && error == dev.grabline.app.engine.video.VideoText.SITE_CHANGED

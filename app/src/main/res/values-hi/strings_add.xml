@@ -23,6 +23,7 @@
     <string name="add_checking_link">लिंक की जाँच हो रही है…</string>
     <string name="add_analyse_retry">फिर कोशिश करें</string>
     <string name="add_analyse_failed_best">आप फिर भी सबसे अच्छी क्वालिटी में डाउनलोड कर सकते हैं।</string>
+    <string name="add_sign_in_here">यह साइट पहले साइन इन करने को कहती है। इसे बंद करें, पेज पर साइन इन करें, फिर दोबारा डाउनलोड करें पर टैप करें</string>
     <string name="add_queue">कतार</string>
     <string name="add_queue_default">डिफ़ॉल्ट</string>
     <string name="add_folder">फ़ोल्डर</string>

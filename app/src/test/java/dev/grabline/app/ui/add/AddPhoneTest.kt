@@ -5,6 +5,15 @@ import androidx.lifecycle.SavedStateHandle
 import dev.grabline.app.browser.BrowserVisit
 import dev.grabline.app.data.AppSettings
 import dev.grabline.app.data.PairedPc
+import dev.grabline.app.engine.PhoneEngine
+import dev.grabline.app.engine.video.EngineUpdateState
+import dev.grabline.app.engine.video.VideoAnalysis
+import dev.grabline.app.engine.video.VideoDownload
+import dev.grabline.app.engine.video.VideoEngine
+import dev.grabline.app.engine.video.VideoException
+import dev.grabline.app.engine.video.VideoFailure
+import dev.grabline.app.engine.video.VideoProgress
+import dev.grabline.app.engine.video.VideoText
 import dev.grabline.app.remote.PcRemote
 import dev.grabline.app.ui.downloads.FakePcRemote
 import dev.grabline.app.ui.downloads.FakePhoneEngine
@@ -13,12 +22,15 @@ import dev.grabline.app.ui.entry.LinkKind
 import dev.grabline.app.ui.entry.LinkProbe
 import dev.grabline.app.ui.settings.RulesCodec
 import java.io.File
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -26,6 +38,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -147,6 +160,55 @@ class AddPhoneTest {
         assertEquals("Netflix protects its media with DRM. GrabLine can't download it", s.blockedMessage)
         assertTrue(s.notDownloadable)
         assertFalse(s.canStart)
+    }
+
+    /** A site that answers every question with [failure]. */
+    private inner class Refusing(private val failure: VideoFailure) : PhoneEngine by phone {
+        val asked = AtomicInteger()
+        override val video = object : VideoEngine {
+            override val updateState = MutableStateFlow<EngineUpdateState>(EngineUpdateState.Idle)
+            override suspend fun ensureReady() = Unit
+            override suspend fun analyze(url: String): VideoAnalysis {
+                if (asked.incrementAndGet() > 3) awaitCancellation() // asked over and over: let the test end and fail
+                withContext(Dispatchers.IO) { delay(20) }
+                throw VideoException(failure, VideoText.forFailure(failure))
+            }
+            override suspend fun download(request: VideoDownload, onProgress: (VideoProgress) -> Unit): List<File> = emptyList()
+            override suspend fun version(): String? = null
+            override suspend fun update() = Unit
+        }
+    }
+
+    @Test fun aRefusedVideoIsAskedAboutOnceAndSaysWhy() {
+        for (failure in VideoFailure.entries) {
+            val engine = Refusing(failure)
+            val vm = AddViewModel(PcsRemote(emptyList()), settings, SavedStateHandle(), engine).also { it.init(listOf(video), null) }
+            vm.await { it.analysis is AnalysisUi.Failed }
+            Thread.sleep(300)
+            val s = vm.await()
+            assertEquals("$failure", 1, engine.asked.get())
+            assertEquals("$failure", VideoText.forFailure(failure), (s.analysis as AnalysisUi.Failed).message)
+            val hopeless = failure in setOf(VideoFailure.DRM, VideoFailure.NOT_FOUND, VideoFailure.LIVE, VideoFailure.NO_VIDEO)
+            assertEquals("$failure", if (hopeless) VideoText.forFailure(failure) else null, s.blockedMessage)
+            assertEquals("$failure", !hopeless && failure != VideoFailure.NO_MEDIA, s.canStart)
+        }
+    }
+
+    @Test fun retryAsksOnceMoreAndASignInRefusalLeavesThePcToChoose() {
+        val engine = Refusing(VideoFailure.SIGN_IN)
+        val vm = AddViewModel(PcsRemote(listOf(pc("a"))), settings, SavedStateHandle(), engine).also { it.init(listOf(video), null) }
+        vm.await { it.pcs.isNotEmpty() }
+        vm.selectPhone()
+        val s = vm.await { it.deviceIsPhone && it.analysis is AnalysisUi.Failed }
+        assertEquals(FailureReason.SIGN_IN, (s.analysis as AnalysisUi.Failed).reason)
+        assertFalse(s.notDownloadable)
+        val before = engine.asked.get()
+        vm.retryAnalyze()
+        runBlocking { withTimeout(5_000) { while (engine.asked.get() == before) delay(10) } }
+        vm.await { it.analysis is AnalysisUi.Failed }
+        assertEquals(before + 1, engine.asked.get())
+        vm.selectPc("a")
+        assertFalse(vm.await { !it.deviceIsPhone }.notDownloadable)
     }
 
     @Test fun aDrmLinkAmongOthersIsLeftOutAndTheRestStart() {

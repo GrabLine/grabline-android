@@ -23,6 +23,7 @@
     <string name="add_checking_link">Checking the link…</string>
     <string name="add_analyse_retry">Retry</string>
     <string name="add_analyse_failed_best">You can still download the best quality.</string>
+    <string name="add_sign_in_here">This site wants you to sign in first. Close this, sign in on the page, then tap Download again</string>
     <string name="add_queue">Queue</string>
     <string name="add_queue_default">Default</string>
     <string name="add_folder">Folder</string>

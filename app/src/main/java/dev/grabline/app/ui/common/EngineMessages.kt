@@ -57,6 +57,7 @@ internal object EngineMessages {
         add(VideoText.SITE_CHANGED, R.string.msg_site_changed)
         add(VideoText.SITE_CHANGED_MANUAL, R.string.msg_site_changed_manual)
         add(VideoText.REFUSED, R.string.msg_site_refused)
+        add(VideoText.SIGN_IN, R.string.msg_site_sign_in)
         add(VideoText.NOT_FOUND, R.string.msg_video_not_found)
         add(VideoText.LIVE, R.string.msg_video_live)
         add(VideoText.NO_SPACE, R.string.msg_no_space)

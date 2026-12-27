@@ -316,7 +316,7 @@ class YoutubeDlVideoEngine(
             val kind = VideoErrors.classify(e.output)
             if (kind !in PUZZLE_MAY_HELP) throw e
             // The browser's sign-in comes next anyway, and that run has the puzzle too.
-            if (kind == VideoFailure.REFUSED && pageUrl != null && cookieDir != null && session.cookieFile(url) != null) throw e
+            if (kind in REFUSALS && pageUrl != null && cookieDir != null && session.cookieFile(url) != null) throw e
             return block(emptyList())
         }
         if (quick !is String || AnalysisParser.fullQuality(quick)) return quick
@@ -440,9 +440,8 @@ class YoutubeDlVideoEngine(
             Regex("""\.f[\w-]+\.\w+$""").containsMatchIn(name)
 
     private companion object {
-        /** Sites word a missing sign-in in different ways; Instagram and X call the post missing or empty. */
         /** Everything except "the video is gone", live streams, a full phone and a lost connection. */
-        val PUZZLE_MAY_HELP = setOf(VideoFailure.SITE_CHANGED, VideoFailure.REFUSED, VideoFailure.NO_VIDEO, VideoFailure.UNEXPECTED)
+        val PUZZLE_MAY_HELP = setOf(VideoFailure.SITE_CHANGED, VideoFailure.REFUSED, VideoFailure.SIGN_IN, VideoFailure.NO_VIDEO, VideoFailure.UNEXPECTED)
         /** Sites sign their media addresses for hours; ten minutes is well inside that. */
         const val INFO_TTL_MS = 10 * 60_000L
         /** How long an analysis nobody waits for keeps going, so a download that was just added can take it over. */
@@ -450,6 +449,8 @@ class YoutubeDlVideoEngine(
         const val MAX_LOOKS = 4
         const val INFO_FILE = "analysis.info.json"
         private val SUBTITLES = setOf("vtt", "srt", "ass", "ssa", "ttml", "lrc", "srv1", "srv2", "srv3", "json3")
-        val SIGN_IN_MAY_HELP = setOf(VideoFailure.REFUSED, VideoFailure.NOT_FOUND, VideoFailure.NO_VIDEO)
+        val REFUSALS = setOf(VideoFailure.REFUSED, VideoFailure.SIGN_IN)
+        /** Sites word a missing sign-in in different ways; Instagram and X call the post missing or empty. */
+        val SIGN_IN_MAY_HELP = REFUSALS + setOf(VideoFailure.NOT_FOUND, VideoFailure.NO_VIDEO)
     }
 }

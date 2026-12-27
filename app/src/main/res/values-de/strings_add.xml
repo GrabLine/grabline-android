@@ -23,6 +23,7 @@
     <string name="add_checking_link">Link wird geprüft…</string>
     <string name="add_analyse_retry">Erneut versuchen</string>
     <string name="add_analyse_failed_best">Du kannst trotzdem in bester Qualität herunterladen.</string>
+    <string name="add_sign_in_here">Diese Seite verlangt zuerst eine Anmeldung. Schließe dies, melde dich auf der Seite an und tippe erneut auf Herunterladen</string>
     <string name="add_queue">Warteschlange</string>
     <string name="add_queue_default">Standard</string>
     <string name="add_folder">Ordner</string>

@@ -3,6 +3,7 @@
     <string name="msg_no_resume">This server can\'t resume; it will restart if interrupted</string>
     <string name="msg_file_changed">The file changed on the server, so it started again</string>
     <string name="msg_site_refused">The site refused this download. Open it in your browser and try again from there</string>
+    <string name="msg_site_sign_in">This site wants you to sign in first. Open it in GrabLine\'s browser, sign in, then tap Download there</string>
     <string name="msg_compressed">The server sent this file compressed, so it can\'t be saved safely</string>
     <string name="msg_wrong_range">The server sent the wrong part of the file, so the download was stopped to keep it safe</string>
     <string name="msg_pushback">The server keeps turning this download away. Try again later</string>

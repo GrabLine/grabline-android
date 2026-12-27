@@ -1,0 +1,6 @@
+Fixes found in a last full check on a phone.
+
+- Links to removed, live or unavailable videos no longer stay on "Analysing"; the app says what is wrong.
+- Videos that need an account say so, with a button to sign in inside GrabLine's browser.
+- SFTP: changing only the passphrase of a saved key is kept, and a wrong passphrase is named as the problem.
+- More messages when adding a link are shown in your language.
