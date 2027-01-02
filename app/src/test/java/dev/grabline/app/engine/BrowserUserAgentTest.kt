@@ -9,6 +9,31 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BrowserUserAgentTest {
+    @Test fun aSiteThatRefusesBrowsersIsAskedUnderTheAppsOwnName() {
+        val server = MockWebServer()
+        server.enqueue(MockResponse().setResponseCode(403))
+        server.enqueue(MockResponse().setBody("a"))
+        server.enqueue(MockResponse().setBody("b"))
+        server.start()
+        try {
+            val client = OkHttpClient.Builder().addInterceptor(BrowserUserAgent).build()
+            client.newCall(Request.Builder().url(server.url("/x")).header("Range", "bytes=0-0").build()).execute().close()
+            client.newCall(Request.Builder().url(server.url("/x")).header("Range", "bytes=5-9").build()).execute().close()
+            assertTrue(server.takeRequest().getHeader("User-Agent")!!.startsWith("Mozilla/5.0"))
+            assertEquals(BrowserUserAgent.OWN, server.takeRequest().getHeader("User-Agent"))
+            assertEquals(BrowserUserAgent.OWN, server.takeRequest().getHeader("User-Agent")) // remembered
+        } finally {
+            server.shutdown()
+        }
+    }
+
+    @Test fun wikimediaIsToldWhoIsAsking() {
+        assertTrue(BrowserUserAgent.asksForNames("upload.wikimedia.org"))
+        assertTrue(BrowserUserAgent.asksForNames("wikipedia.org"))
+        assertEquals(false, BrowserUserAgent.asksForNames("notwikipedia.org"))
+        assertEquals(false, BrowserUserAgent.asksForNames(null))
+    }
+
     @Test fun downloadsLookLikeABrowserUnlessTheRequestSaysOtherwise() {
         val server = MockWebServer()
         server.enqueue(MockResponse().setBody("a"))

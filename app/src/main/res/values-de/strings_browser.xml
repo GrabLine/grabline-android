@@ -69,7 +69,11 @@
     <string name="browser_copy_link">Link kopieren</string>
     <string name="browser_share_link">Link teilen</string>
     <string name="browser_download_picture">Bild herunterladen</string>
-    <string name="browser_built_in_page">Diese Datei entsteht erst in der Seite, daher kann GrabLine sie nicht herunterladen.</string>
+    <string name="browser_built_in_page">Die Seite hat diese Datei nicht herausgegeben. Tippen Sie noch einmal auf ihren Download-Knopf.</string>
+    <string name="browser_saved_file">%1$s gespeichert</string>
+    <string name="browser_resend_title">Diese Datei herunterladen?</string>
+    <string name="browser_resend_text">Um die Datei zu bekommen, muss GrabLine das Formular auf %1$s noch einmal senden. Nicht nach einer Zahlung oder Bestellung verwenden.</string>
+    <string name="browser_resend_yes">Herunterladen</string>
     <string name="browser_other_app">Dieser Link öffnet eine andere App. GrabLine bleibt auf der Seite.</string>
     <string name="browser_bad_certificate">Das Sicherheitszertifikat dieser Website ist ungültig, daher wurde die Seite nicht geöffnet. Jemand könnte mitlesen oder die Daten verändern.</string>
     <string name="browser_page_stopped">Diese Seite funktioniert nicht mehr.</string>

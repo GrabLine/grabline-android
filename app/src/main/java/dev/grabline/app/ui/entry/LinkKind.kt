@@ -84,6 +84,8 @@ enum class LinkKind(val label: String) {
             if (t.startsWith("magnet:", ignoreCase = true)) return MAGNET
             if (t.startsWith(dev.grabline.app.engine.torrent.TorrentRouting.FILE_PREFIX, ignoreCase = true)) return TORRENT
             if (dev.grabline.app.engine.cloud.CloudUrl.parse(t) != null) return CLOUD
+            // Google Drive, Dropbox and the like: a page, with a file the app knows the way to.
+            if (dev.grabline.app.engine.ShareLinks.direct(t) != null) return FILE
             val m = urlParts.find(t) ?: return PAGE
             val host = m.groupValues[1].lowercase().removeSuffix(".")
             val path = m.groupValues[2]

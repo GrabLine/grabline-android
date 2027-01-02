@@ -11,8 +11,13 @@ import dev.grabline.app.engine.uniqueName
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.Request
 
@@ -55,6 +60,11 @@ internal class TorrentRunner(
             fail(TorrentText.NOT_A_TORRENT)
         } catch (e: AlreadyHere) {
             fail(TorrentText.ALREADY)
+        } catch (e: Refused) {
+            fail(if (e.code == 404 || e.code == 410) EngineText.NOT_FOUND else EngineText.REFUSED)
+        } catch (e: Unreachable) {
+            debugLog(e)
+            fail(EngineText.CONNECTION)
         } catch (e: IOException) {
             debugLog(e)
             fail(if (outOfSpace(e)) EngineText.OUT_OF_SPACE else e.message?.takeIf { it.startsWith("Needs ") } ?: EngineText.UNEXPECTED)
@@ -77,6 +87,8 @@ internal class TorrentRunner(
         withContext(NonCancellable) { dao.moveIf(id, listOf("DOWNLOADING"), "FAILED", null, text) }
     }
 
+    private class Refused(val code: Int) : IOException("the server refused the torrent file")
+    private class Unreachable(cause: IOException) : IOException("the torrent file could not be fetched", cause)
     private class NotATorrent : IOException("not a torrent")
     private class AlreadyHere : IOException("another download has this torrent")
 
@@ -115,7 +127,7 @@ internal class TorrentRunner(
             LinkRoute.MAGNET -> TorrentSource.Magnet(url.trim())
             // WEB: a job that is a torrent although its address does not end that way (from the browser).
             LinkRoute.TORRENT_URL, LinkRoute.WEB -> {
-                val bytes = fetchTorrent(url.trim(), pageUrl)
+                val bytes = fetchPatiently(url.trim(), pageUrl)
                 dir.mkdirs()
                 sourceFile.writeBytes(bytes)
                 TorrentSource.Metainfo(bytes)
@@ -124,9 +136,27 @@ internal class TorrentRunner(
         }
     }
 
+    /** One dropped connection is no reason to give the torrent up; a clear "no" from the server is. */
+    private suspend fun fetchPatiently(url: String, pageUrl: String?): ByteArray {
+        for (again in 1..FETCH_TRIES) {
+            try {
+                return fetchTorrent(url, pageUrl)
+            } catch (e: NotATorrent) {
+                throw e
+            } catch (e: Refused) {
+                throw e
+            } catch (e: IOException) {
+                if (again == FETCH_TRIES) throw Unreachable(e)
+                delay(env.backoffBaseMs * again)
+            }
+        }
+        throw NotATorrent() // not reached
+    }
+
     private suspend fun fetchTorrent(url: String, pageUrl: String?): ByteArray = withContext(env.io) {
         val request = Request.Builder().url(url).header("Accept-Encoding", "identity").build()
         env.client.forVisit(env.session, pageUrl).newCall(request).execute().use { r ->
+            if (r.code in 400..499) throw Refused(r.code)
             if (!r.isSuccessful) throw IOException("HTTP ${r.code}")
             val body = r.body ?: throw NotATorrent()
             // Read at most one byte past the limit (readByteArray(n) would demand exactly n bytes).
@@ -150,6 +180,8 @@ internal class TorrentRunner(
             )
         }
         var finished = false
+        val webSeeds = WebSeeds(env.client, env.bucket, env.io)
+        var feeding: Job? = null
         try {
             var applied = Applied(job.sequential, job.fileMask)
             var metaSaved = job.torrentFiles != null
@@ -183,13 +215,16 @@ internal class TorrentRunner(
                 val bps = if (now > lastAt) (snap.doneBytes - lastBytes).coerceAtLeast(0) * 1000 / (now - lastAt) else 0L
                 lastAt = now
                 lastBytes = snap.doneBytes
-                env.onSpeed(id, if (snap.downRate > 0) snap.downRate else bps)
+                env.onSpeed(id, maxOf(snap.downRate, bps))
                 dao.saveTorrentProgress(id, snap.doneBytes, snap.wantedBytes.takeIf { snap.hasMetadata }, snap.peers, snap.uploaded)
                 if (now - lastResume >= RESUME_EVERY_MS) {
                     lastResume = now
                     saveResume(hash)
                 }
                 if (snap.finished) break
+                if (feeding == null && snap.hasMetadata) {
+                    feeding = CoroutineScope(currentCoroutineContext()).launch { backend.pieces(hash)?.let { webSeeds.feed(it) } }
+                }
                 delay(POLL_MS)
             }
             saveResume(hash)
@@ -197,6 +232,9 @@ internal class TorrentRunner(
             finished = true
         } finally {
             withContext(NonCancellable) {
+                // Before the torrent leaves the session: no piece may be given to one that is gone.
+                webSeeds.stop()
+                feeding?.cancelAndJoin()
                 if (!finished) {
                     saveResume(hash)
                     drop(hash, deleteFiles = false)
@@ -309,6 +347,7 @@ internal class TorrentRunner(
     }
 
     private companion object {
+        const val FETCH_TRIES = 4
         const val POLL_MS = 1_000L
         const val SEED_POLL_MS = 2_000L
         const val RESUME_EVERY_MS = 30_000L

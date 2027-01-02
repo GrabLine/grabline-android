@@ -128,11 +128,15 @@ fun BrowserScreen(controller: BrowserController, onDownload: (BrowserEvent.Downl
         val many = result.data?.clipData?.takeIf { result.resultCode == Activity.RESULT_OK }?.let { c -> Array<Uri>(c.itemCount) { c.getItemAt(it).uri } }
         controller.onFilesPicked(many ?: WebChromeClient.FileChooserParams.parseResult(result.resultCode, result.data))
     }
+    var resend by remember { mutableStateOf<BrowserEvent.AskResend?>(null) }
+    resend?.let { ask -> ResendDialog(ask) { resend = null } }
     LaunchedEffect(controller) {
         controller.events.collect { e ->
             when (e) {
                 is BrowserEvent.Download -> download(e)
                 is BrowserEvent.Note -> scope.launch { snackbar.showSnackbar(context.getString(e.text)) }
+                is BrowserEvent.AskResend -> resend = e
+                is BrowserEvent.Saved -> scope.launch { snackbar.showSnackbar(context.getString(R.string.browser_saved_file, e.name)) }
                 is BrowserEvent.Leave -> runCatching { context.startActivity(e.intent) }
                 is BrowserEvent.PickFiles -> runCatching { picker.launch(e.params.createIntent()) }.onFailure { controller.onFilesPicked(null) }
             }
@@ -482,6 +486,23 @@ private fun FullScreen(controller: BrowserController, activity: Activity?) {
             activity.requestedOrientation = before
         }
     }
+}
+
+/** A file that answers a form can only be had by sending the form again. */
+@Composable
+private fun ResendDialog(ask: BrowserEvent.AskResend, close: () -> Unit) {
+    val no = { close(); ask.onNo() }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = no,
+        title = { Text(stringResource(R.string.browser_resend_title)) },
+        text = { Text(stringResource(R.string.browser_resend_text, ask.site)) },
+        confirmButton = {
+            dev.grabline.app.ui.theme.TextButton(onClick = { close(); ask.onYes() }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.browser_resend_yes)) }
+        },
+        dismissButton = {
+            dev.grabline.app.ui.theme.TextButton(onClick = no, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.browser_cancel)) }
+        },
+    )
 }
 
 /** What to do with a link or picture that was pressed and held. */

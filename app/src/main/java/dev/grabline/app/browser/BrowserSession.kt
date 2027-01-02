@@ -1,5 +1,6 @@
 package dev.grabline.app.browser
 
+import dev.grabline.app.engine.BrowserUserAgent
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.Response
@@ -35,8 +36,11 @@ class BrowserVisitInterceptor(private val session: BrowserSession, private val p
         val url = request.url.toString()
         val b = request.newBuilder().removeHeader("Cookie").removeHeader("Referer")
         session.cookiesFor(url)?.takeIf { it.isNotBlank() }?.let { b.header("Cookie", it) }
-        session.userAgent?.let { b.header("User-Agent", it) }
-        referer(pageUrl, url)?.let { b.header("Referer", it) }
+        // The site refused the browser's name and is asked under the app's own: no page sent us then.
+        if (!BrowserUserAgent.isOwn(request)) {
+            session.userAgent?.let { b.header("User-Agent", it) }
+            referer(pageUrl, url)?.let { b.header("Referer", it) }
+        }
         val response = chain.proceed(b.build())
         response.headers("Set-Cookie").forEach { session.save(url, it) }
         return response

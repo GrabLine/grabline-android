@@ -117,7 +117,21 @@ private val MIME_EXTENSIONS = mapOf(
     "video/x-matroska" to "mkv", "audio/mpeg" to "mp3", "audio/mp4" to "m4a", "audio/flac" to "flac",
     "audio/ogg" to "ogg", "audio/wav" to "wav", "image/jpeg" to "jpg", "image/png" to "png", "image/gif" to "gif",
     "image/webp" to "webp", "text/plain" to "txt", "text/csv" to "csv",
+    "application/msword" to "doc", "application/vnd.ms-excel" to "xls", "application/vnd.ms-powerpoint" to "ppt",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document" to "docx",
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" to "xlsx",
+    "application/vnd.openxmlformats-officedocument.presentationml.presentation" to "pptx",
+    "application/x-rar-compressed" to "rar", "application/x-zip-compressed" to "zip", "application/x-gzip" to "gz",
+    "application/x-tar" to "tar", "application/x-xz" to "xz", "application/x-bzip2" to "bz2",
+    "application/x-bittorrent" to "torrent", "video/quicktime" to "mov", "video/3gpp" to "3gp", "audio/aac" to "aac",
+    "audio/x-wav" to "wav", "audio/x-m4a" to "m4a", "image/svg+xml" to "svg", "image/avif" to "avif", "image/heic" to "heic",
 )
+
+/** "11.epub3.images" ends in a word from the address, not in a file type; only doubted when the server is sure of the type. */
+private fun endsInAddressWord(name: String, type: String?): Boolean {
+    val served = type?.let { MIME_EXTENSIONS[it] } ?: return false
+    return name.substringAfterLast('.').length > 5 && served !in setOf("txt", "csv", "json", "zip", "gz")
+}
 
 private fun hasExtension(name: String): Boolean {
     val dot = name.lastIndexOf('.')
@@ -125,6 +139,17 @@ private fun hasExtension(name: String): Boolean {
     return dot > 0 && dot < name.length - 1 && name.length - dot <= 11 &&
         name.substring(dot + 1).all { it.isLetterOrDigit() || it == '-' || it == '_' } &&
         name.substring(dot + 1).any { it.isLetterOrDigit() }
+}
+
+private val MEDIA_ENDINGS = setOf(
+    "mp4", "m4v", "mov", "mkv", "webm", "avi", "wmv", "flv", "mpg", "mpeg", "3gp", "ogv", "ts",
+    "mp3", "m4a", "aac", "flac", "wav", "ogg", "opus", "wma",
+)
+
+/** A video or song title without the file ending some uploaders leave in it. */
+fun withoutMediaEnding(title: String): String {
+    val dot = title.lastIndexOf('.')
+    return if (dot > 0 && title.substring(dot + 1).lowercase(Locale.ROOT) in MEDIA_ENDINGS) title.substring(0, dot) else title
 }
 
 /** The chosen name [current], with the extension the server's own name or content type gives it when it has none. */
@@ -140,8 +165,9 @@ fun withExtension(current: String, disposition: String?, contentType: String?, f
  */
 fun betterFileName(current: String, disposition: String?, contentType: String?, finalUrl: String?): String {
     dispositionName(disposition)?.let { return it }
-    if (hasExtension(current)) return current
-    finalUrl?.let { fileNameFor(null, it) }?.takeIf { it != "download" && hasExtension(it) }?.let { return it }
-    val ext = contentType?.substringBefore(';')?.trim()?.lowercase(Locale.ROOT)?.let { MIME_EXTENSIONS[it] }
+    val type = contentType?.substringBefore(';')?.trim()?.lowercase(Locale.ROOT)
+    if (hasExtension(current) && !endsInAddressWord(current, type)) return current
+    finalUrl?.let { fileNameFor(null, it) }?.takeIf { it != "download" && hasExtension(it) && !endsInAddressWord(it, type) }?.let { return it }
+    val ext = type?.let { MIME_EXTENSIONS[it] }
     return if (ext != null) "$current.$ext" else current
 }

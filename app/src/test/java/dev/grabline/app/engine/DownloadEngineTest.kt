@@ -92,9 +92,14 @@ class DownloadEngineTest {
         assertTrue(s.fetches().all { it.getHeader("Range") == null })
     }
 
-    @Test fun aBodyCompressedAnywayIsRefused() = rig { // QA-26, rule 1
+    @Test fun aBodyCompressedAnywayIsUnpacked() = rig { // QA-26, rule 1
         val gz = java.io.ByteArrayOutputStream().also { o -> GZIPOutputStream(o).use { it.write(body) } }.toByteArray()
         serve(Misbehaving { MockResponse().setHeader("Content-Encoding", "gzip").setBody(Buffer().write(gz)) })
+        assertPublished(download(), body)
+    }
+
+    @Test fun aPackingTheAppCannotOpenIsRefused() = rig {
+        serve(Misbehaving { MockResponse().setHeader("Content-Encoding", "br").setBody("x") })
         val job = download()
         assertEquals(PhoneJobStatus.FAILED, job.status)
         assertEquals(EngineText.COMPRESSED, job.error)
@@ -103,15 +108,63 @@ class DownloadEngineTest {
     }
 
     @Test fun aWrongContentRangeIsNeverWritten() = rig { // QA-27, rule 2
+        val wrong = body.copyOf().also { it.fill(1) }
         serve(Misbehaving { r ->
-            if (r.getHeader("Range") == "bytes=0-0") ranged(r, body)
-            else MockResponse().setResponseCode(206).setHeader("Content-Range", "bytes 7-${body.size - 1}/${body.size}")
-                .setBody(Buffer().write(body, 0, 4096))
+            when (r.getHeader("Range")) {
+                "bytes=0-0" -> ranged(r, body)
+                null -> ranged(r, body, ranges = false)
+                else -> MockResponse().setResponseCode(206).setHeader("Content-Range", "bytes 7-${body.size - 1}/${body.size}")
+                    .setBody(Buffer().write(wrong, 0, 4096))
+            }
         })
+        assertPublished(download(), body) // started again in one piece
+    }
+
+    @Test fun aVersionTagWithoutQuotesIsNotUsed() = rig { // Wikimedia: malformed, and unknown to it in If-Range
+        val s = serve(Misbehaving { r -> if (r.getHeader("If-Range") != null) ranged(r, body, "v1", ranges = false) else ranged(r, body, "v1") })
+        assertPublished(download(), body)
+        assertTrue(s.fetches().all { it.getHeader("If-Range") == null })
+    }
+
+    @Test fun aServerThatIgnoresIfRangeIsDownloadedInOnePiece() = rig {
+        serve(Misbehaving { r -> ranged(r, body, ranges = r.getHeader("If-Range") == null) })
+        assertPublished(download(), body)
+    }
+
+    @Test fun aServerThatNeverSendsTheRightPartStops() = rig {
+        serve(Misbehaving { MockResponse().setResponseCode(206).setHeader("Content-Range", "bytes 7-9/${body.size}").setBody("abc") })
         val job = download()
         assertEquals(PhoneJobStatus.FAILED, job.status)
         assertEquals(EngineText.WRONG_RANGE, job.error)
         assertTrue(storage.published.isEmpty())
+    }
+
+    /** vimm.net: "bytes=0-0" is answered with the file's last byte, every other range correctly. */
+    @Test fun aServerThatAnswersTheFirstByteWithTheLastStillDownloads() = rig {
+        val d = serve(Misbehaving { r ->
+            if (r.getHeader("Range") != "bytes=0-0") ranged(r, body)
+            else MockResponse().setResponseCode(206).setHeader("ETag", "\"v1\"")
+                .setHeader("Content-Range", "bytes ${body.size - 1}-${body.size - 1}/${body.size}").setBody(Buffer().write(body, body.size - 1, 1))
+        })
+        val job = download()
+        assertPublished(job, body)
+        assertTrue("still in parts", d.fetches().all { it.getHeader("Range") != null })
+        assertNull(job.notice)
+    }
+
+    @Test fun aPartWithoutItsPlaceIsDownloadedInOnePiece() = rig {
+        serve(Misbehaving { r ->
+            if (r.getHeader("Range") == null) ranged(r, body, ranges = false)
+            else MockResponse().setResponseCode(206).setBody(Buffer().write(body, 0, 1))
+        })
+        assertPublished(download(), body)
+    }
+
+    @Test fun aServerThatRefusesPartsIsAskedForTheWholeFile() {
+        for (code in listOf(400, 403, 405, 406, 412, 416, 501)) rig {
+            serve(Misbehaving { r -> if (r.getHeader("Range") != null) MockResponse().setResponseCode(code) else ranged(r, body, ranges = false) })
+            assertPublished(download(), body)
+        }
     }
 
     @Test fun a416OnAKnownSizeMeansTheFileChangedAndStartsAgain() = rig(EngineConfig(connectionsPerFile = 1, autoRetry = 5, onlyWifi = true)) { // rule 4

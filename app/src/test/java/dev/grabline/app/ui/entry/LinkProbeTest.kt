@@ -24,7 +24,16 @@ class LinkProbeTest {
 
     @Test fun htmlIsAPage() {
         server.enqueue(MockResponse().setHeader("Content-Type", "text/html; charset=utf-8"))
+        server.enqueue(MockResponse().setHeader("Content-Type", "text/html; charset=utf-8").setBody("<p>News</p>"))
         assertFalse(isFile())
+    }
+
+    @Test fun aPageThatLeadsToAFileIsAFile() {
+        val page = MockResponse().setHeader("Content-Type", "text/html")
+        server.enqueue(page)
+        server.enqueue(page.clone().setBody("""<meta http-equiv="refresh" content="5;URL='/mirror/a.zip'">"""))
+        server.enqueue(MockResponse().setHeader("Content-Type", "application/zip").setBody("x"))
+        assertTrue(isFile())
     }
 
     @Test fun octetStreamIsAFile() {

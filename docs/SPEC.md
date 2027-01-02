@@ -51,6 +51,7 @@ The features by area. "Must" is the minimum for that phase to ship; change the P
 | --- | --- | --- | --- | --- |
 | Adding | Appears in the Android share menu as "GrabLine" | Both | Must | 1 |
 | Adding | Built-in browser: tabs, bookmarks, history, ad blocking, Download on files, videos and streams | Both | Must | 0.2.0 |
+| Adding | Built-in browser: save files a page makes itself, one for each tap; ask before sending a form again for its file | Phone | Must | 0.2.4 |
 | Adding | Link box at the top of Downloads and in the + sheet, plus an offer to download a copied link when the app opens | Both | Must | 1 |
 | Adding | Offline outbox: links wait and are delivered when the PC is back | PC | Must | 1 |
 | Adding | Opens `magnet:` links and `.torrent` files | Both | Should | 1 (PC), 5 (phone) |

@@ -69,7 +69,11 @@
     <string name="browser_copy_link">لنک کاپی کریں</string>
     <string name="browser_share_link">لنک شیئر کریں</string>
     <string name="browser_download_picture">تصویر ڈاؤن لوڈ کریں</string>
-    <string name="browser_built_in_page">یہ فائل صفحے کے اندر بنتی ہے، اس لیے GrabLine اسے ڈاؤن لوڈ نہیں کر سکتا۔</string>
+    <string name="browser_built_in_page">صفحے نے یہ فائل نہیں دی۔ اس کا ڈاؤن لوڈ بٹن دوبارہ دبائیں۔</string>
+    <string name="browser_saved_file">%1$s محفوظ ہو گئی</string>
+    <string name="browser_resend_title">یہ فائل ڈاؤن لوڈ کریں؟</string>
+    <string name="browser_resend_text">فائل حاصل کرنے کے لیے GrabLine کو %1$s کا فارم ایک بار پھر بھیجنا ہوگا۔ ادائیگی یا آرڈر کے بعد ایسا نہ کریں۔</string>
+    <string name="browser_resend_yes">ڈاؤن لوڈ کریں</string>
     <string name="browser_other_app">یہ لنک دوسری ایپ کھولتا ہے۔ GrabLine اسی صفحے پر رہے گا۔</string>
     <string name="browser_bad_certificate">اس سائٹ کا حفاظتی سرٹیفکیٹ درست نہیں، اس لیے صفحہ نہیں کھولا گیا۔ کوئی بھیجی گئی معلومات پڑھ یا بدل سکتا ہے۔</string>
     <string name="browser_page_stopped">اس صفحے نے کام کرنا بند کر دیا۔</string>
