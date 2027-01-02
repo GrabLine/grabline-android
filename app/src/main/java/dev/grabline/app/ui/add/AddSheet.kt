@@ -351,9 +351,13 @@ fun AddSheetContent(
                     is AnalysisUi.Failed -> Column {
                         val signIn = a.reason == FailureReason.SIGN_IN
                         // Without onOpenInApp the sheet is already over GrabLine's own browser.
-                        val message = if (signIn && onOpenInApp == null) stringResource(R.string.add_sign_in_here) else localizedEngineMessage(a.message)
+                        val message = when {
+                            a.playFirst -> stringResource(if (onOpenInApp == null) R.string.add_play_first else R.string.add_open_and_play)
+                            signIn && onOpenInApp == null -> stringResource(R.string.add_sign_in_here)
+                            else -> localizedEngineMessage(a.message)
+                        }
                         Text(message, style = MaterialTheme.typography.bodyMedium)
-                        if (!signIn) {
+                        if (!signIn && !a.playFirst) {
                             Text(
                                 stringResource(R.string.add_analyse_failed_best),
                                 style = MaterialTheme.typography.bodyMedium,
@@ -361,7 +365,7 @@ fun AddSheetContent(
                             )
                         }
                         val page = state.links.firstOrNull()
-                        if (signIn && page != null && onOpenInApp != null) {
+                        if ((signIn || a.playFirst) && page != null && onOpenInApp != null) {
                             Button(onClick = { onOpenInApp(page) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.add_open_in_app)) }
                         }
                         if (a.reason == FailureReason.SITE_CHANGED && state.deviceIsPhone) {

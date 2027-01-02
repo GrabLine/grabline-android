@@ -1,7 +1,5 @@
 package dev.grabline.app.engine
 
-import dev.grabline.app.browser.MediaFinder
-import dev.grabline.app.browser.MediaKind
 import dev.grabline.app.engine.video.VideoDownload
 import dev.grabline.app.engine.video.VideoEngine
 import dev.grabline.app.engine.video.VideoException
@@ -92,9 +90,9 @@ internal class VideoRunner(
             }
             throw e
         }
-        // A bare stream has no title of its own, only "master" or "index": the page it was found on names it.
+        // A bare stream or file has no title of its own, only "master", "res_480p" or a number: the page it was found on names it.
         val pageTitle = job.name.takeIf {
-            job.pageUrl != null && files.size == 1 && MediaFinder.kindOf(job.url) == MediaKind.STREAM && it != fileNameFor(null, job.url)
+            job.pageUrl != null && job.url != job.pageUrl && files.size == 1 && it != fileNameFor(null, job.url)
         }
         publish(files, job.folderUri, pageTitle)
         // Rule 9 is satisfied by FFmpeg/yt-dlp finishing the file before it leaves its .part name; the copy is size-checked by storage.

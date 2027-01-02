@@ -470,7 +470,12 @@ class BrowserController(
     fun canDownload(tab: BrowserTab): Boolean = tab.url.isNotEmpty() && (VideoPages.isVideoPage(tab.url) || tab.media.isNotEmpty())
 
     /** The page itself, for the video engine to look at. */
-    fun downloadPage(tab: BrowserTab) = send(BrowserEvent.Download(listOf(tab.url), null, BrowserVisit(tab.url, knownVideo = true)))
+    fun downloadPage(tab: BrowserTab) = send(
+        BrowserEvent.Download(
+            listOf(tab.url), null,
+            BrowserVisit(tab.url, knownVideo = true, playing = tab.finder.playing?.url, title = tab.title.trim().takeIf { it.isNotEmpty() }),
+        ),
+    )
 
     fun downloadMedia(tab: BrowserTab, item: FoundMedia) {
         // The site knows the video's own title; the page's may be about something else.

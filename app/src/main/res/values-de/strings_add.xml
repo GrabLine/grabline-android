@@ -24,6 +24,8 @@
     <string name="add_analyse_retry">Erneut versuchen</string>
     <string name="add_analyse_failed_best">Du kannst trotzdem in bester Qualität herunterladen.</string>
     <string name="add_sign_in_here">Diese Seite verlangt zuerst eine Anmeldung. Schließe dies, melde dich auf der Seite an und tippe erneut auf Herunterladen</string>
+    <string name="add_play_first">Schließe dies, starte die Wiedergabe auf der Seite und tippe erneut auf Herunterladen. Verlangt die Seite eine Anmeldung, melde dich zuerst an</string>
+    <string name="add_open_and_play">Öffne sie im Browser von GrabLine, starte die Wiedergabe und tippe dort auf Herunterladen. Verlangt die Seite eine Anmeldung, melde dich zuerst an</string>
     <string name="add_queue">Warteschlange</string>
     <string name="add_queue_default">Standard</string>
     <string name="add_folder">Ordner</string>

@@ -210,6 +210,16 @@ class YoutubeDlVideoEngine(
      * again with those cookies in a private file that is deleted straight after.
      */
     private suspend fun <T> withVisit(url: String, pageUrl: String?, block: suspend (VideoVisit) -> T): T {
+        // A player found on another site's page has to name that page instead.
+        val vimeo = EmbeddedPlayers.vimeo(url)?.takeIf { pageUrl == null || !EmbeddedPlayers.needsPage(url) }
+        if (vimeo != null) {
+            try {
+                return block(VideoVisit(referer = vimeo.second, address = vimeo.first))
+            } catch (e: YtDlpFailed) {
+                // Only a refusal leaves the page worth asking, where a sign-in may help.
+                if (VideoErrors.classify(e.output) !in SIGN_IN_MAY_HELP) throw e
+            }
+        }
         if (pageUrl == null) return block(VideoVisit())
         // yt-dlp sends its own headers on the sites it knows; a bare stream needs the page's. A Vimeo player can be
         // locked to the page it is on.
@@ -334,7 +344,7 @@ class YoutubeDlVideoEngine(
                     signedIn = visit.cookieFile != null
                     quickFirst(url, pageUrl, visit) { quick ->
                         suspend fun run(extra: List<String>) =
-                            blocking(processId) { backend.run(url, VideoArgs.analyze(url) + quick + extra + visit.args(), processId, null) }
+                            blocking(processId) { backend.run(visit.address ?: url, VideoArgs.analyze(url) + quick + extra + visit.args(), processId, null) }
                         if (quick.isEmpty()) return@quickFirst run(emptyList())
                         try {
                             run(VideoArgs.IMPATIENT)
@@ -370,8 +380,8 @@ class YoutubeDlVideoEngine(
         val tracker = ProgressTracker()
         val url = request.url.trim()
         val args = VideoArgs.download(request, preferCodec = preferCodec())
-        suspend fun run(extra: List<String>) = blocking(request.processId) {
-            backend.run(url, args + extra, request.processId) { pct, eta, line -> onProgress(tracker.update(pct, eta, line)) }
+        suspend fun run(visit: VideoVisit, extra: List<String>) = blocking(request.processId) {
+            backend.run(visit.address ?: url, args + extra + visit.args(), request.processId) { pct, eta, line -> onProgress(tracker.update(pct, eta, line)) }
         }
         try {
             withVisit(url, request.pageUrl) { visit ->
@@ -385,7 +395,7 @@ class YoutubeDlVideoEngine(
                     val file = File(request.dir, INFO_FILE)
                     try {
                         withContext(io) { file.writeText(info) }
-                        return@withVisit run(listOf("--load-info-json", file.path) + quickArgs(url) + visit.args())
+                        return@withVisit run(visit, listOf("--load-info-json", file.path) + quickArgs(url))
                     } catch (e: YtDlpFailed) {
                         // The addresses in it may have run out: ask the site again, unless that cannot help.
                         forget(url, request.pageUrl)
@@ -394,7 +404,7 @@ class YoutubeDlVideoEngine(
                         file.delete()
                     }
                 }
-                quickFirst(url, request.pageUrl, visit) { quick -> run(quick + visit.args()) }
+                quickFirst(url, request.pageUrl, visit) { quick -> run(visit, quick) }
             }
         } catch (e: YtDlpFailed) {
             throw failure(e.output, e)

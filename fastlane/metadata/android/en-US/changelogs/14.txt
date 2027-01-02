@@ -1,0 +1,5 @@
+More websites work, without signing in.
+
+- If a site refuses a download, open its page in GrabLine's browser, press play, then tap Download. This works for Vimeo, Reddit, Rumble, Audiomack and Bandcamp.
+- Pasting a link from such a site now offers to open it in GrabLine's browser.
+- Videos found on a page are named after the page.

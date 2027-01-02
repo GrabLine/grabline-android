@@ -34,6 +34,8 @@ Status: todo / doing / review / done. Repo: **D** = desktop worktree `GrabLine-p
 
 **v0.2.4 (2027-01-02):** websites. Files a page makes itself (blob and data addresses) and files that answer a form can be saved from the built-in browser; pages that lead to a file (mirror lists, "your download starts soon", picture hosts) and share links are followed; a wrong first range no longer stops a download; HTTPS web seeds for torrents. `SiteCheckTest` downloads from the 122 links in `androidTest/assets`: 108 work on an emulator, two of them at the second try. The rest need a sign-in, refuse downloaders, or cannot be reached from the test network. 706 unit tests, 60 on-device tests (emulator) and lint pass. The earlier builds of this work ran on the Redmi 12; the final one only on an emulator.
 
+**v0.2.5 (2027-01-02):** sites that refuse the video engine. When a site refuses it, the page's own stream or file, as played in the built-in browser, is used instead; the add sheet says to press play when nothing has played yet and offers the built-in browser for a pasted link. Vimeo is asked through its player first. Checked on the Redmi 12 without signing in anywhere: Vimeo, Rumble and Reddit downloaded; Audiomack and Bandcamp offered after pressing play, not downloaded in full. 710 unit tests and lint pass; the on-device tests were not run again.
+
 **Next step:** a download from a site where the user is signed in, on a real phone (needs a person to sign in). Native-speaker translation review is still open.
 
 ## Phase 0 - Setup

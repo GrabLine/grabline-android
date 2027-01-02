@@ -24,6 +24,8 @@
     <string name="add_analyse_retry">Reintentar</string>
     <string name="add_analyse_failed_best">Aun así puedes descargar la mejor calidad.</string>
     <string name="add_sign_in_here">Este sitio pide que inicies sesión primero. Cierra esto, inicia sesión en la página y toca Descargar otra vez</string>
+    <string name="add_play_first">Cierra esto, pulsa reproducir en la página y toca Descargar otra vez. Si la página pide iniciar sesión, hazlo primero</string>
+    <string name="add_open_and_play">Ábrelo en el navegador de GrabLine, pulsa reproducir y toca Descargar allí. Si la página pide iniciar sesión, hazlo primero</string>
     <string name="add_queue">Cola</string>
     <string name="add_queue_default">Predeterminada</string>
     <string name="add_folder">Carpeta</string>

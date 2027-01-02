@@ -24,6 +24,8 @@
     <string name="add_analyse_retry">إعادة المحاولة</string>
     <string name="add_analyse_failed_best">لا يزال بإمكانك التنزيل بأفضل جودة.</string>
     <string name="add_sign_in_here">يطلب هذا الموقع تسجيل الدخول أولاً. أغلق هذه النافذة وسجّل الدخول في الصفحة، ثم اضغط على تنزيل مرة أخرى</string>
+    <string name="add_play_first">أغلق هذه النافذة وشغّل المقطع في الصفحة، ثم اضغط على تنزيل مرة أخرى. إذا طلبت الصفحة تسجيل الدخول، فافعل ذلك أولاً</string>
+    <string name="add_open_and_play">افتحه في متصفح GrabLine وشغّل المقطع، ثم اضغط على تنزيل هناك. إذا طلبت الصفحة تسجيل الدخول، فافعل ذلك أولاً</string>
     <string name="add_queue">قائمة الانتظار</string>
     <string name="add_queue_default">افتراضي</string>
     <string name="add_folder">المجلد</string>

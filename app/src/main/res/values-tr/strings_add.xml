@@ -24,6 +24,8 @@
     <string name="add_analyse_retry">Yeniden dene</string>
     <string name="add_analyse_failed_best">En iyi kalitede yine de indirebilirsin.</string>
     <string name="add_sign_in_here">Bu site önce oturum açmanı istiyor. Bunu kapat, sayfada oturum aç, sonra tekrar İndir\'e dokun</string>
+    <string name="add_play_first">Bunu kapat, sayfada oynat\'a bas, sonra tekrar İndir\'e dokun. Sayfa oturum açmanı isterse önce onu yap</string>
+    <string name="add_open_and_play">GrabLine\'ın tarayıcısında aç, oynat\'a bas, sonra orada İndir\'e dokun. Sayfa oturum açmanı isterse önce onu yap</string>
     <string name="add_queue">Kuyruk</string>
     <string name="add_queue_default">Varsayılan</string>
     <string name="add_folder">Klasör</string>

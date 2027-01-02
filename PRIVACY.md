@@ -1,6 +1,6 @@
 # Privacy policy: GrabLine for Android
 
-Last reviewed: **2 January 2027**, against version 0.2.4.
+Last reviewed: **2 January 2027**, against version 0.2.5.
 
 GrabLine for Android has no accounts, ads or analytics, and no GrabLine
 servers. Nothing is sent to the GrabLine authors. The phone never listens on a
