@@ -24,6 +24,8 @@
     <string name="add_analyse_retry">Повторить</string>
     <string name="add_analyse_failed_best">Вы всё равно можете скачать в лучшем качестве.</string>
     <string name="add_sign_in_here">Этот сайт требует сначала войти. Закройте это окно, войдите на странице и снова нажмите «Скачать»</string>
+    <string name="add_play_first">Закройте это окно, включите воспроизведение на странице и снова нажмите «Скачать». Если страница просит войти, сначала войдите</string>
+    <string name="add_open_and_play">Откройте страницу в браузере GrabLine, включите воспроизведение и нажмите там «Скачать». Если страница просит войти, сначала войдите</string>
     <string name="add_queue">Очередь</string>
     <string name="add_queue_default">По умолчанию</string>
     <string name="add_folder">Папка</string>

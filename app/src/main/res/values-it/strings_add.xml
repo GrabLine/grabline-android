@@ -24,6 +24,8 @@
     <string name="add_analyse_retry">Riprova</string>
     <string name="add_analyse_failed_best">Puoi comunque scaricare alla qualità migliore.</string>
     <string name="add_sign_in_here">Questo sito chiede prima di accedere. Chiudi questa finestra, accedi nella pagina e tocca di nuovo Scarica</string>
+    <string name="add_play_first">Chiudi questa finestra, avvia la riproduzione nella pagina e tocca di nuovo Scarica. Se la pagina chiede di accedere, fallo prima</string>
+    <string name="add_open_and_play">Aprilo nel browser di GrabLine, avvia la riproduzione e tocca lì Scarica. Se la pagina chiede di accedere, fallo prima</string>
     <string name="add_queue">Coda</string>
     <string name="add_queue_default">Predefinita</string>
     <string name="add_folder">Cartella</string>

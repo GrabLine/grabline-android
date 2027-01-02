@@ -13,4 +13,7 @@ data class BrowserVisit(
     val mimeType: String? = null,
     /** The browser saw this playing as a video or sound. */
     val knownVideo: Boolean = false,
+    /** What the page itself was playing, for when the site answers the browser but nobody else. */
+    val playing: String? = null,
+    val title: String? = null,
 ) : Serializable

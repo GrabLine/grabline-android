@@ -173,4 +173,18 @@ class BrowserRulesTest {
         assertNull(BrowserVisitInterceptor.referer("about:blank", "https://site.com/"))
         assertEquals("https://site.com/", BrowserVisitInterceptor.referer("https://site.com/ü", "https://site.com/x"))
     }
+
+    @Test fun whatPlaysIsTheMainStreamAndNeverAPlayer() {
+        val f = MediaFinder()
+        assertEquals(null, f.playing)
+        f.onPlayer("https://www.youtube.com/embed/abcdefghijk")
+        assertEquals(null, f.playing)
+        listOf("one", "two", "preview").forEach { f.onRequest("https://site.com/$it.mp4") }
+        assertEquals("https://site.com/two.mp4", f.playing?.url)
+        // Vimeo: the main playlist, then one with only the sound in another folder.
+        f.onRequest("https://site.com/v/primary/playlist.m3u8")
+        f.onRequest("https://site.com/v/avf/media.m3u8?st=audio")
+        f.onRequest("https://site.com/three.mp4")
+        assertEquals("https://site.com/v/primary/playlist.m3u8", f.playing?.url)
+    }
 }

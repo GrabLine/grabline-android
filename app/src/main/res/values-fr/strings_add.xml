@@ -24,6 +24,8 @@
     <string name="add_analyse_retry">Réessayer</string>
     <string name="add_analyse_failed_best">Vous pouvez quand même télécharger la meilleure qualité.</string>
     <string name="add_sign_in_here">Ce site demande de vous connecter d\'abord. Fermez ceci, connectez-vous sur la page, puis appuyez à nouveau sur Télécharger</string>
+    <string name="add_play_first">Fermez ceci, lancez la lecture sur la page, puis appuyez à nouveau sur Télécharger. Si la page demande de vous connecter, faites-le d\'abord</string>
+    <string name="add_open_and_play">Ouvrez-le dans le navigateur de GrabLine, lancez la lecture, puis appuyez sur Télécharger. Si la page demande de vous connecter, faites-le d\'abord</string>
     <string name="add_queue">File</string>
     <string name="add_queue_default">Par défaut</string>
     <string name="add_folder">Dossier</string>

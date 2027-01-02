@@ -24,6 +24,8 @@
     <string name="add_analyse_retry">دوبارہ کوشش کریں</string>
     <string name="add_analyse_failed_best">آپ پھر بھی بہترین معیار میں ڈاؤن لوڈ کر سکتے ہیں۔</string>
     <string name="add_sign_in_here">یہ سائٹ پہلے سائن اِن کرنے کو کہتی ہے۔ اسے بند کریں، صفحے پر سائن اِن کریں، پھر دوبارہ ڈاؤن لوڈ کریں پر ٹیپ کریں</string>
+    <string name="add_play_first">اسے بند کریں، صفحے پر ویڈیو چلائیں، پھر دوبارہ ڈاؤن لوڈ کریں پر ٹیپ کریں۔ اگر صفحہ سائن اِن کرنے کو کہے تو پہلے وہ کریں</string>
+    <string name="add_open_and_play">اسے GrabLine کے براؤزر میں کھولیں، ویڈیو چلائیں، پھر وہاں ڈاؤن لوڈ کریں پر ٹیپ کریں۔ اگر صفحہ سائن اِن کرنے کو کہے تو پہلے وہ کریں</string>
     <string name="add_queue">قطار</string>
     <string name="add_queue_default">ڈیفالٹ</string>
     <string name="add_folder">فولڈر</string>

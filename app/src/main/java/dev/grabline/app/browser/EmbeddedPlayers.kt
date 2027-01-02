@@ -33,6 +33,29 @@ object EmbeddedPlayers {
         }
     }
 
+    /** A Vimeo video's page or player: its number, and the key of an unlisted one. */
+    private val vimeoPage = Regex(
+        """https?://(?:www\.)?vimeo\.com/(?:video/|channels/[^/?#]+/|groups/[^/?#]+/videos/|(?:showcase|album)/\d+/video/)?(\d+)(?:/([0-9a-f]{8,}))?/?(?:[?#].*)?""",
+        RegexOption.IGNORE_CASE,
+    )
+    private val vimeoPlayer = Regex(
+        """https?://player\.vimeo\.com/video/(\d+)/?(?:\?(?:[^#]*&)?h=([0-9a-f]{8,})(?:[&#].*)?|[?#].*)?""",
+        RegexOption.IGNORE_CASE,
+    )
+
+    /**
+     * The player of the Vimeo video at [url] and the page that shows it. yt-dlp reads vimeo.com itself only with a
+     * sign-in, while the player on the same page shows a public video to anyone.
+     */
+    fun vimeo(url: String): Pair<String, String>? {
+        val m = vimeoPage.matchEntire(url.trim()) ?: vimeoPlayer.matchEntire(url.trim()) ?: return null
+        val (id, key) = m.destructured
+        return Pair(
+            "https://player.vimeo.com/video/$id" + if (key.isEmpty()) "" else "?h=$key",
+            "https://vimeo.com/$id" + if (key.isEmpty()) "" else "/$key",
+        )
+    }
+
     /** The site's name, for the list of what was found. */
     fun site(url: String): String = Sites.of(AddressInput.host(url))
 

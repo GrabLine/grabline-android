@@ -24,6 +24,8 @@
     <string name="add_analyse_retry">重试</string>
     <string name="add_analyse_failed_best">你仍可以下载最佳质量。</string>
     <string name="add_sign_in_here">该网站要求先登录。请关闭此窗口，在页面上登录，然后再次点按下载</string>
+    <string name="add_play_first">请关闭此窗口，在页面上点按播放，然后再次点按下载。如果页面要求登录，请先登录</string>
+    <string name="add_open_and_play">请在 GrabLine 的浏览器中打开并播放，然后点按那里的下载。如果页面要求登录，请先登录</string>
     <string name="add_queue">队列</string>
     <string name="add_queue_default">默认</string>
     <string name="add_folder">文件夹</string>

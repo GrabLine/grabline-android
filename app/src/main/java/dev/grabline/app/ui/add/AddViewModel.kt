@@ -59,7 +59,8 @@ sealed interface AnalysisUi {
         val formats: List<FormatRow> = emptyList(),
         val subtitles: List<SubtitleTrack> = emptyList(),
     ) : AnalysisUi
-    data class Failed(val message: String, val reason: FailureReason) : AnalysisUi
+    /** [playFirst]: playing the video in GrabLine's browser may be all it takes. */
+    data class Failed(val message: String, val reason: FailureReason, val playFirst: Boolean = false) : AnalysisUi
 }
 
 enum class SendOutcome { SENT, WILL_SEND_LATER, ADDED_ON_PHONE }
@@ -267,7 +268,8 @@ class AddViewModel(
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: VideoException) {
-                        AnalysisUi.Failed(e.message.orEmpty(), videoReason(e.failure))
+                        if (e.failure in PAGE_REFUSED && takeWhatPlays(target.url)) return@collectLatest
+                        AnalysisUi.Failed(e.message.orEmpty(), videoReason(e.failure), playFirst = canPlayFirst(target.url, e.failure))
                     } catch (e: Exception) {
                         AnalysisUi.Failed(VideoText.UNEXPECTED, FailureReason.OTHER)
                     }
@@ -305,6 +307,25 @@ class AddViewModel(
                 }
             }
         }
+    }
+
+    /**
+     * The site would not hand the video to the engine, but played it in the browser: download what it played. The link
+     * is swapped, so the sheet looks at the new one by itself.
+     */
+    private fun takeWhatPlays(refused: String): Boolean {
+        val from = visit ?: return false
+        val playing = from.playing ?: return false
+        if (refused != from.pageUrl || handle.get<ArrayList<String>>(LINKS) != arrayListOf(refused)) return false
+        if (handle.get<String?>(TITLE) == null) handle[TITLE] = from.title
+        handle[LINKS] = arrayListOf(playing)
+        return true
+    }
+
+    /** Nothing has played yet, or the page is not open in GrabLine's browser at all; once it has, [takeWhatPlays] can help. */
+    private fun canPlayFirst(refused: String, failure: VideoFailure): Boolean {
+        val from = visit ?: return failure == VideoFailure.SIGN_IN || failure == VideoFailure.REFUSED
+        return failure in PAGE_REFUSED && from.pageUrl == refused && from.playing == null
     }
 
     /** Set the shared links once; a restored instance keeps its own. */
@@ -671,6 +692,9 @@ class AddViewModel(
         const val TORRENT_URI = "add_torrent_uri"
         const val SHA = "add_sha"
         const val VISIT = "add_visit"
+
+        /** The site holds something back from the engine that it may give the browser. */
+        private val PAGE_REFUSED = setOf(VideoFailure.SIGN_IN, VideoFailure.REFUSED, VideoFailure.SITE_CHANGED)
 
         /** The last PC a link was sent to ("" = none yet). */
         val LAST_PC = Setting(stringPreferencesKey("add_last_pc"), "")

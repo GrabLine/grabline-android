@@ -279,6 +279,32 @@ class AddPhoneTest {
         assertEquals(LinkKind.VIDEO, withTimeout(5_000) { vm.state.first { it.ready && it.links.isNotEmpty() } }.kind)
     }
 
+    private fun refusedVm(failure: VideoFailure, visit: BrowserVisit) =
+        AddViewModel(PcsRemote(emptyList()), settings, SavedStateHandle(), Refusing(failure)).also { it.init(listOf(visit.pageUrl), null, null, visit) }
+
+    @Test fun whatPlaysOnThePageIsTakenWhenTheSiteRefusesTheEngine() {
+        val page = "https://vimeo.com/1084537"
+        for (failure in listOf(VideoFailure.SIGN_IN, VideoFailure.REFUSED, VideoFailure.SITE_CHANGED)) {
+            val s = refusedVm(failure, BrowserVisit(page, knownVideo = true, playing = song, title = "A song")).await { it.links == listOf(song) }
+            assertEquals("$failure", LinkKind.FILE, s.kind)
+            assertTrue("$failure", s.canStart)
+        }
+    }
+
+    @Test fun nothingPlayedYetAsksForThatAndAProtectedVideoStaysRefused() {
+        val page = "https://vimeo.com/1084537"
+        val quiet = refusedVm(VideoFailure.SIGN_IN, BrowserVisit(page, knownVideo = true)).await { it.analysis is AnalysisUi.Failed }
+        assertTrue((quiet.analysis as AnalysisUi.Failed).playFirst)
+        // A pasted link: GrabLine's browser is offered for a refusal, never for a protected video.
+        for ((failure, offered) in listOf(VideoFailure.SIGN_IN to true, VideoFailure.REFUSED to true, VideoFailure.DRM to false)) {
+            val vm = AddViewModel(PcsRemote(emptyList()), settings, SavedStateHandle(), Refusing(failure)).also { it.init(listOf(page), null) }
+            assertEquals("$failure", offered, (vm.await { it.analysis is AnalysisUi.Failed }.analysis as AnalysisUi.Failed).playFirst)
+        }
+        val drm = refusedVm(VideoFailure.DRM, BrowserVisit(page, knownVideo = true, playing = song)).await { it.analysis is AnalysisUi.Failed }
+        assertEquals(listOf(page), drm.links)
+        assertFalse((drm.analysis as AnalysisUi.Failed).playFirst)
+    }
+
     @Test fun browserDownloadsGoToThisPhoneUnlessADeviceWasChosen() = runBlocking {
         val visit = BrowserVisit("https://site.com/page", knownFile = true)
         settings.set(AddViewModel.LAST_PC, "a")

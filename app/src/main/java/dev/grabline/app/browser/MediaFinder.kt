@@ -44,6 +44,17 @@ class MediaFinder {
             }
         }
 
+    /**
+     * What the page plays, for a page that is one video. Of several streams the first: it is the main playlist, and
+     * those after it hold only the picture or only the sound (Vimeo). Of several files the last, which pressing play
+     * loaded. Players are left out: they are pages again.
+     */
+    val playing: FoundMedia?
+        get() = synchronized(lock) {
+            val own = items.values.filter { !it.player && !TEASER.containsMatchIn(it.name) }
+            own.firstOrNull { it.kind == MediaKind.STREAM } ?: own.lastOrNull()
+        }
+
     /** A request the page made. Returns true when it added something new. */
     fun onRequest(url: String): Boolean = onPlayer(url) || kindOf(url)?.let { add(url, it) } ?: false
 

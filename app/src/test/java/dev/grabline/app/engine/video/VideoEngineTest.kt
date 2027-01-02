@@ -360,4 +360,37 @@ class VideoEngineTest {
         engine.analyze("https://player.vimeo.com/video/76979871", "https://site.com/film?id=1")
         assertEquals("a player can be locked to its page", "https://site.com/", backend.lastArgs[backend.lastArgs.indexOf("--referer") + 1])
     }
+
+    /** Answers the addresses in [open], refuses the others with [message]. */
+    private class AddressBackend(private val open: Set<String>, private val message: String) : YtDlpBackend {
+        val asked = mutableListOf<String>()
+        override fun init() = Unit
+        override fun version() = "1"
+        override fun run(url: String, args: List<String>, processId: String?, onProgress: ((Float, Long, String) -> Unit)?): String {
+            asked += url + (args.indexOf("--referer").takeIf { it >= 0 }?.let { " from " + args[it + 1] } ?: "")
+            if (url !in open) throw YtDlpFailed(message)
+            return """{"title":"Film","formats":[]}"""
+        }
+        override fun cancel(processId: String) {}
+        override fun update() = false
+    }
+
+    @Test fun aPublicVimeoVideoIsAskedFromItsPlayer() = runBlocking {
+        val film = "https://vimeo.com/1084537"
+        val player = "https://player.vimeo.com/video/1084537"
+        val fromPlayer = "$player from $film"
+        for (link in listOf(film, "https://vimeo.com/channels/open/1084537", player)) {
+            val backend = AddressBackend(setOf(player), "")
+            YoutubeDlVideoEngine(backend).analyze(link)
+            assertEquals(listOf(fromPlayer), backend.asked)
+        }
+        val refused = AddressBackend(emptySet(), "ERROR: [vimeo] 1: The web client only works when logged-in. Use --cookies, --cookies-from-browser")
+        val e = runCatching { YoutubeDlVideoEngine(refused).analyze(film) }.exceptionOrNull()
+        assertEquals(VideoFailure.SIGN_IN, (e as VideoException).failure)
+        assertEquals(listOf(fromPlayer, film), refused.asked)
+
+        val protectedFilm = AddressBackend(emptySet(), "ERROR: [vimeo] 1: This video is DRM protected")
+        runCatching { YoutubeDlVideoEngine(protectedFilm).analyze(film) }
+        assertEquals("a protected video is not asked for twice", listOf(fromPlayer), protectedFilm.asked)
+    }
 }

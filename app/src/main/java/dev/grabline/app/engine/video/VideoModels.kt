@@ -105,7 +105,13 @@ data class VideoDownload(
 )
 
 /** What a video found in GrabLine's browser adds to a yt-dlp call. */
-data class VideoVisit(val referer: String? = null, val userAgent: String? = null, val cookieFile: java.io.File? = null) {
+data class VideoVisit(
+    val referer: String? = null,
+    val userAgent: String? = null,
+    val cookieFile: java.io.File? = null,
+    /** Asked instead of the link itself. */
+    val address: String? = null,
+) {
     fun args(): List<String> = buildList {
         referer?.let { add("--referer"); add(it) }
         userAgent?.let { add("--user-agent"); add(it) }
