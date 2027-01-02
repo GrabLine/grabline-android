@@ -308,8 +308,10 @@ class AddPhoneTest {
     @Test fun browserDownloadsGoToThisPhoneUnlessADeviceWasChosen() = runBlocking {
         val visit = BrowserVisit("https://site.com/page", knownFile = true)
         settings.set(AddViewModel.LAST_PC, "a")
-        assertTrue(withTimeout(5_000) { visitVm(file, visit, listOf(pc("a"))).state.first { it.ready && it.pcs.isNotEmpty() } }.deviceIsPhone)
+        // The saved PC can arrive before the visit does; wait for the settled choice.
+        visitVm(file, visit, listOf(pc("a"))).await { it.pcs.isNotEmpty() && it.deviceIsPhone }
         settings.set(AppSettings.DEFAULT_DEVICE, "a")
-        assertEquals("a", withTimeout(5_000) { visitVm(file, visit, listOf(pc("a"))).state.first { it.ready && it.pcs.isNotEmpty() } }.selectedPcId)
+        visitVm(file, visit, listOf(pc("a"))).await { it.pcs.isNotEmpty() && it.selectedPcId == "a" }
+        Unit
     }
 }
