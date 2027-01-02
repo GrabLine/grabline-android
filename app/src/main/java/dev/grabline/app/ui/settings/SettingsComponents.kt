@@ -23,6 +23,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
 import dev.grabline.app.ui.theme.Switch
 import androidx.compose.material3.Text
 import dev.grabline.app.ui.theme.TextButton
@@ -182,12 +183,18 @@ fun SliderRow(
             activeTickColor = Color.Transparent,
             inactiveTickColor = Color.Transparent,
         )
+        val sliderState = remember(range) {
+            SliderState(
+                value = dragging,
+                steps = (range.last - range.first - 1).coerceAtLeast(0),
+                trackRange = range.first.toFloat()..range.last.toFloat(),
+            )
+        }
+        sliderState.value = dragging
         Slider(
-            value = dragging,
+            state = sliderState,
             onValueChange = { dragging = it },
             onValueChangeFinished = { onChange(dragging.roundToInt()) },
-            valueRange = range.first.toFloat()..range.last.toFloat(),
-            steps = (range.last - range.first - 1).coerceAtLeast(0),
             enabled = enabled,
             colors = colors,
             thumb = { Box(Modifier.size(20.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape)) },

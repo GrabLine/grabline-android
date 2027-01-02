@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.platform.LocalResources
 import dev.grabline.app.ui.common.PageTitle
 import dev.grabline.app.ui.common.Panel
 import androidx.compose.foundation.layout.fillMaxSize
@@ -57,6 +58,7 @@ fun TransfersRoute(phone: PhoneEngine?, modifier: Modifier = Modifier) {
 @Composable
 fun TransfersScreen(rows: List<DownloadRow>, onCancel: (Long) -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val (host, sharedHost) = dev.grabline.app.ui.common.rememberAppSnackbar()
     val scope = rememberCoroutineScope()
     val noApp = stringResource(R.string.file_no_app)
@@ -72,14 +74,14 @@ fun TransfersScreen(rows: List<DownloadRow>, onCancel: (Long) -> Unit, modifier:
                     Text(row.name, style = MaterialTheme.typography.titleMedium)
                     val status = statusText(row, statuses)
                     val sizes = row.total?.takeIf { it > 0 }
-                        ?.let { context.getString(R.string.size_of, sizeText(context, row.downloaded), sizeText(context, it)) }
+                        ?.let { resources.getString(R.string.size_of, sizeText(context, row.downloaded), sizeText(context, it)) }
                         ?: sizeText(context, row.downloaded)
                     RowProgress(row, Modifier.fillMaxWidth())
                     Text(
                         "$status · $sizes",
                         style = MonoNumbers,
                         modifier = Modifier.semantics {
-                            contentDescription = context.getString(R.string.transfers_progress_description, row.name, "$status, $sizes")
+                            contentDescription = resources.getString(R.string.transfers_progress_description, row.name, "$status, $sizes")
                         },
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -87,7 +89,7 @@ fun TransfersScreen(rows: List<DownloadRow>, onCancel: (Long) -> Unit, modifier:
                             OutlinedButton(
                                 onClick = { onCancel(row.jobId) },
                                 modifier = Modifier.heightIn(min = 48.dp).semantics {
-                                    contentDescription = context.getString(R.string.transfers_cancel_description, row.name)
+                                    contentDescription = resources.getString(R.string.transfers_cancel_description, row.name)
                                 },
                             ) { Text(stringResource(R.string.transfers_cancel)) }
                         }
@@ -95,7 +97,7 @@ fun TransfersScreen(rows: List<DownloadRow>, onCancel: (Long) -> Unit, modifier:
                             Button(
                                 onClick = { if (!FileActions.open(context, row.fileUri)) scope.launch { host.showSnackbar(noApp) } },
                                 modifier = Modifier.heightIn(min = 48.dp).semantics {
-                                    contentDescription = context.getString(R.string.transfers_open_description, row.name)
+                                    contentDescription = resources.getString(R.string.transfers_open_description, row.name)
                                 },
                             ) { Text(stringResource(R.string.transfers_open)) }
                         }

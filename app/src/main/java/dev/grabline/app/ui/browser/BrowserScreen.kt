@@ -34,6 +34,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.ui.platform.LocalResources
 import dev.grabline.app.ui.theme.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -108,6 +109,7 @@ fun BrowserScreen(controller: BrowserController, onDownload: (BrowserEvent.Downl
         return
     }
     val context = LocalContext.current
+    val resources by rememberUpdatedState(LocalResources.current)
     val activity = remember(context) { context.activity() }
     val (snackbar, _) = rememberAppSnackbar()
     val scope = rememberCoroutineScope()
@@ -134,9 +136,9 @@ fun BrowserScreen(controller: BrowserController, onDownload: (BrowserEvent.Downl
         controller.events.collect { e ->
             when (e) {
                 is BrowserEvent.Download -> download(e)
-                is BrowserEvent.Note -> scope.launch { snackbar.showSnackbar(context.getString(e.text)) }
+                is BrowserEvent.Note -> scope.launch { snackbar.showSnackbar(resources.getString(e.text)) }
                 is BrowserEvent.AskResend -> resend = e
-                is BrowserEvent.Saved -> scope.launch { snackbar.showSnackbar(context.getString(R.string.browser_saved_file, e.name)) }
+                is BrowserEvent.Saved -> scope.launch { snackbar.showSnackbar(resources.getString(R.string.browser_saved_file, e.name)) }
                 is BrowserEvent.Leave -> runCatching { context.startActivity(e.intent) }
                 is BrowserEvent.PickFiles -> runCatching { picker.launch(e.params.createIntent()) }.onFailure { controller.onFilesPicked(null) }
             }

@@ -16,7 +16,7 @@ features, screens, error messages and security rules.
 
 ## Development setup
 
-You need Git, **JDK 17** and the Android SDK (compileSdk and targetSdk 36,
+You need Git, **JDK 17** and the Android SDK (compileSdk 37.1, targetSdk 36,
 minSdk 26). Android Studio is optional.
 
 ```sh
