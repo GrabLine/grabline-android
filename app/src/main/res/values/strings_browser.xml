@@ -76,7 +76,11 @@
     <string name="browser_copy_link">Copy link</string>
     <string name="browser_share_link">Share link</string>
     <string name="browser_download_picture">Download picture</string>
-    <string name="browser_built_in_page">This file is made inside the page, so GrabLine can\'t download it.</string>
+    <string name="browser_built_in_page">The page didn\'t hand over this file. Try its download button again.</string>
+    <string name="browser_saved_file">Saved %1$s</string>
+    <string name="browser_resend_title">Download this file?</string>
+    <string name="browser_resend_text">To get the file, GrabLine has to send the form on %1$s once more. Don\'t do this after a payment or an order.</string>
+    <string name="browser_resend_yes">Download</string>
     <string name="browser_other_app">This link opens another app. GrabLine stays on the page.</string>
     <string name="browser_bad_certificate">This site\'s security certificate isn\'t valid, so the page was not opened. Someone could be reading or changing what it sends.</string>
     <string name="browser_page_stopped">This page stopped working.</string>

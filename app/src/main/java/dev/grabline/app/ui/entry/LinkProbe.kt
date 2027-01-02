@@ -1,7 +1,9 @@
 package dev.grabline.app.ui.entry
 
+import dev.grabline.app.engine.LandingPage
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -20,7 +22,10 @@ fun interface LinkProbe {
     }
 }
 
-/** Probes with HEAD, falling back to a one-byte ranged GET when the server refuses HEAD. */
+/**
+ * Probes with HEAD, falling back to a one-byte ranged GET when the server refuses HEAD. A page that only leads on to a
+ * file counts as that file: the download finds it the same way.
+ */
 class HttpLinkProbe(client: OkHttpClient = OkHttpClient()) : LinkProbe {
     private val http = client.newBuilder()
         .addInterceptor(dev.grabline.app.engine.BrowserUserAgent)
@@ -29,18 +34,25 @@ class HttpLinkProbe(client: OkHttpClient = OkHttpClient()) : LinkProbe {
         .callTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
         .build()
 
-    private class Answer(val code: Int, val file: Boolean)
+    /** [final] when another way of asking cannot change the answer. */
+    private class Answer(val final: Boolean, val file: Boolean, val page: Boolean)
 
     override suspend fun isFile(url: String): Boolean = withContext(Dispatchers.IO) {
+        val answer = answer(url) ?: return@withContext false
+        answer.file || answer.page && runInterruptible { LandingPage.follow(http, url) } != null
+    }
+
+    private fun answer(url: String): Answer? {
         val head = try {
             Request.Builder().url(url).head().build()
         } catch (e: IllegalArgumentException) {
-            return@withContext false
+            return null
         }
-        val first = ask(head)
-        if (first != null && first.code !in HEAD_REFUSED) return@withContext first.file
-        val get = head.newBuilder().get().header("Range", "bytes=0-0").build()
-        ask(get)?.file ?: false
+        ask(head)?.takeIf { it.final }?.let { return it }
+        // Some servers answer only the question a browser asks: no HEAD, or no part of a file.
+        val plain = head.newBuilder().get().build()
+        val ranged = ask(plain.newBuilder().header("Range", "bytes=0-0").build())
+        return if (ranged == null || ranged.final) ranged else ask(plain)
     }
 
     /** What the server said, or null when it could not be reached in time. */
@@ -49,7 +61,8 @@ class HttpLinkProbe(client: OkHttpClient = OkHttpClient()) : LinkProbe {
             val disposition = r.header("Content-Disposition").orEmpty().lowercase()
             val type = r.header("Content-Type")?.substringBefore(';')?.trim()?.lowercase()
             val attached = "attachment" in disposition || "filename" in disposition
-            Answer(r.code, r.isSuccessful && (attached || (type != null && type !in PAGE_TYPES)))
+            val page = !attached && type in PAGE_TYPES
+            Answer(r.isSuccessful || r.code in GONE, r.isSuccessful && (attached || type != null && !page), r.isSuccessful && page)
         }
     } catch (e: Exception) {
         null
@@ -57,7 +70,7 @@ class HttpLinkProbe(client: OkHttpClient = OkHttpClient()) : LinkProbe {
 
     private companion object {
         const val TIMEOUT_SECONDS = 6L
-        val HEAD_REFUSED = setOf(403, 405, 501)
+        val GONE = setOf(404, 410)
         val PAGE_TYPES = setOf("text/html", "application/xhtml+xml")
     }
 }

@@ -23,6 +23,10 @@ interface PhoneEngine {
     /** Copy a finished PC file to this phone as a background job of kind "transfer". */
     suspend fun addTransfer(request: TransferAddRequest): PhoneJob = throw UnsupportedOperationException("no transfers")
 
+    /** Keep a file that is already here: one a page in the browser made itself. [file] is copied, and stays the caller's. */
+    suspend fun addMade(name: String?, type: String?, file: java.io.File, pageUrl: String, folderUri: String?): PhoneJob =
+        throw UnsupportedOperationException("no page files")
+
     suspend fun pause(jobId: Long)
     suspend fun resume(jobId: Long)
     /** Cancel removes partial and scratch files (rule 10); the row stays as cancelled. */

@@ -138,6 +138,27 @@ class TorrentEngineFlowTest {
         }
     }
 
+    @Test fun aDroppedConnectionWhileFetchingTheTorrentFileIsTriedAgain() = runBlocking {
+        val server = okhttp3.mockwebserver.MockWebServer()
+        val drop = okhttp3.mockwebserver.MockResponse().setSocketPolicy(okhttp3.mockwebserver.SocketPolicy.DISCONNECT_DURING_RESPONSE_BODY).setBody("x".repeat(9000))
+        server.enqueue(drop)
+        server.enqueue(okhttp3.mockwebserver.MockResponse().setResponseCode(503))
+        server.enqueue(okhttp3.mockwebserver.MockResponse().setBody("d4:infod4:name5:Movie6:lengthi4096eee"))
+        server.enqueue(okhttp3.mockwebserver.MockResponse().setResponseCode(404))
+        server.start()
+        try {
+            val id = engine.add(PhoneAddRequest(server.url("/a.torrent").toString())).id
+            engine.runUntilIdle()
+            assertEquals(job(id).error, PhoneJobStatus.COMPLETED, job(id).status)
+            val gone = engine.add(PhoneAddRequest(server.url("/b.torrent").toString())).id
+            engine.runUntilIdle()
+            assertEquals(dev.grabline.app.engine.EngineText.NOT_FOUND, job(gone).error)
+            assertEquals(4, server.requestCount)
+        } finally {
+            server.shutdown()
+        }
+    }
+
     @Test fun torrentsWaitForWifiOnMobileDataButWebFilesDoNot() = runBlocking { // QA-37
         engine.setNetworkState(wifi = false, metered = true, connected = true)
         val t = engine.add(PhoneAddRequest(magnet))

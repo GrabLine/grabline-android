@@ -134,7 +134,8 @@ internal class VideoRunner(
         var firstSize = 0L
         var checksum: String? = null
         for (file in files) {
-            val wanted = title?.let { "$it.${file.extension}" } ?: file.name
+            // A video titled "holiday.mp4" is saved as holiday.mp4, not holiday.mp4.mp4.
+            val wanted = withoutMediaEnding(title ?: file.nameWithoutExtension) + "." + file.extension
             val name = uniqueName(fileNameFor(wanted, file.name), taken)
             taken += name
             val uri = env.storage.publish(folderUri, name, file)

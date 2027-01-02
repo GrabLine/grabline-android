@@ -2,6 +2,7 @@ package dev.grabline.app.engine.torrent
 
 import java.io.File
 import java.io.IOException
+import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -16,6 +17,8 @@ import org.libtorrent4j.SessionParams
 import org.libtorrent4j.SettingsPack
 import org.libtorrent4j.TorrentFlags
 import org.libtorrent4j.TorrentHandle
+import org.libtorrent4j.TorrentInfo
+import org.libtorrent4j.TorrentStatus
 import org.libtorrent4j.Vectors
 import org.libtorrent4j.alerts.AddTorrentAlert
 import org.libtorrent4j.alerts.Alert
@@ -274,6 +277,39 @@ class TorrentEngine(
             finished = st.hasMetadata() && st.isFinished,
             error = if (err != null && err.isError) err.message else null,
         )
+    }
+
+    override fun pieces(hash: String): PieceStore? {
+        val h = handles[hash]?.takeIf { it.isValid } ?: return null
+        val info = h.torrentFile() ?: return null
+        val https = h.urlSeeds().filter { it.startsWith("https://", ignoreCase = true) }
+        if (dev.grabline.app.BuildConfig.DEBUG) android.util.Log.d("GrabLine", "torrent ${hash.take(8)} HTTPS web seeds: $https")
+        return if (https.isEmpty()) null else Pieces(h, info, https)
+    }
+
+    private class Pieces(private val h: TorrentHandle, private val info: TorrentInfo, override val seeds: List<String>) : PieceStore {
+        private val files = info.files()
+        override val count = info.numPieces()
+        override val pieceLength = info.pieceLength()
+        override val singleFile = info.numFiles() == 1 && '/' !in files.filePath(0)
+
+        override fun wants(piece: Int): Boolean = h.isValid && h.status().state() == TorrentStatus.State.DOWNLOADING &&
+            !h.havePiece(piece) && h.piecePriority(piece) != Priority.IGNORE
+
+        override fun parts(piece: Int): List<PiecePart> = info.mapBlock(piece, 0, info.pieceSize(piece)).map {
+            PiecePart(files.filePath(it.fileIndex()), it.offset(), it.size().toInt(), files.padFileAt(it.fileIndex()))
+        }
+
+        override fun matches(piece: Int, bytes: ByteArray): Boolean {
+            val wanted = info.hashForPiece(piece).toHex()
+            // A v2-only torrent has no such hash; libtorrent then checks the piece with its own.
+            if (wanted.all { it == '0' }) return true
+            return MessageDigest.getInstance("SHA-1").digest(bytes).joinToString("") { "%02x".format(it) } == wanted
+        }
+
+        override fun give(piece: Int, bytes: ByteArray) {
+            if (h.isValid) h.addPiece(piece, bytes)
+        }
     }
 
     override fun setSequential(hash: String, on: Boolean) {

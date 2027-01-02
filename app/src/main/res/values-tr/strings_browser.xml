@@ -69,7 +69,11 @@
     <string name="browser_copy_link">Bağlantıyı kopyala</string>
     <string name="browser_share_link">Bağlantıyı paylaş</string>
     <string name="browser_download_picture">Resmi indir</string>
-    <string name="browser_built_in_page">Bu dosya sayfanın içinde oluşturulduğu için GrabLine indiremiyor.</string>
+    <string name="browser_built_in_page">Sayfa bu dosyayı vermedi. Sayfadaki indirme düğmesine yeniden dokunun.</string>
+    <string name="browser_saved_file">%1$s kaydedildi</string>
+    <string name="browser_resend_title">Bu dosya indirilsin mi?</string>
+    <string name="browser_resend_text">Dosyayı almak için GrabLine\'ın %1$s üzerindeki formu bir kez daha göndermesi gerekir. Bir ödeme veya siparişten sonra bunu yapmayın.</string>
+    <string name="browser_resend_yes">İndir</string>
     <string name="browser_other_app">Bu bağlantı başka bir uygulama açıyor. GrabLine sayfada kalıyor.</string>
     <string name="browser_bad_certificate">Bu sitenin güvenlik sertifikası geçerli değil, bu yüzden sayfa açılmadı. Birisi gönderilenleri okuyor veya değiştiriyor olabilir.</string>
     <string name="browser_page_stopped">Bu sayfa çalışmayı durdurdu.</string>

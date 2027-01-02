@@ -114,7 +114,9 @@ class AppContainer(context: Context) {
     )
     /** The built-in browser. Made when it is first needed: most of the app never touches a WebView. */
     val browser: BrowserController by lazy {
-        BrowserController(app as Application, db.browser(), settings, browserSession, AdBlocker { AdBlocker.read { app.assets.open("ad_hosts.bin") } }, scope)
+        BrowserController(app as Application, db.browser(), settings, browserSession, AdBlocker { AdBlocker.read { app.assets.open("ad_hosts.bin") } }, scope) { name, type, file, page ->
+            phone.addMade(name, type, file, page, saveFolderUri()).name
+        }
     }
     val batteryTip = BatteryTip.create(app)
     /** Active downloads across the phone and every reachable PC, for the widget and the Quick Settings tile. */

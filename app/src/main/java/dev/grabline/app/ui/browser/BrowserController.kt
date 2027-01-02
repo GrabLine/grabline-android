@@ -14,6 +14,8 @@ import android.os.Looper
 import android.os.Message
 import android.os.SystemClock
 import android.view.ContextThemeWrapper
+import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.CookieManager
@@ -52,8 +54,11 @@ import dev.grabline.app.data.BrowserDao
 import dev.grabline.app.data.BrowserHistoryEntry
 import dev.grabline.app.data.BrowserTabRow
 import dev.grabline.app.engine.dispositionName
+import dev.grabline.app.engine.fileNameFor
 import java.io.ByteArrayInputStream
+import java.io.File
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -113,6 +118,10 @@ sealed interface BrowserEvent {
     /** Open the Add sheet for [links]. */
     data class Download(val links: List<String>, val title: String?, val visit: BrowserVisit) : BrowserEvent
     data class Note(@StringRes val text: Int) : BrowserEvent
+    /** Getting a file again means sending a form again, which could also be an order: only after [onYes]. */
+    class AskResend(val site: String, val onYes: () -> Unit, val onNo: () -> Unit) : BrowserEvent
+    /** A file made inside a page was saved as [name]. */
+    data class Saved(val name: String) : BrowserEvent
     /** Leave the app for a mail, phone or message link the user tapped. */
     data class Leave(val intent: Intent) : BrowserEvent
     data class PickFiles(val params: WebChromeClient.FileChooserParams) : BrowserEvent
@@ -138,6 +147,8 @@ class BrowserController(
     private val session: WebViewSession,
     private val blocker: AdBlocker,
     private val scope: CoroutineScope,
+    /** Keeps a file a page made: its name, its type, the file, and the page's address. Returns the name it got. */
+    private val keepFile: (suspend (String?, String?, File, String) -> String)? = null,
 ) {
     private val main = Handler(Looper.getMainLooper())
     private var dark = false
@@ -472,7 +483,10 @@ class BrowserController(
     }
 
     fun downloadLink(tab: BrowserTab, url: String, image: Boolean = false) {
-        if (!isWeb(url) && !url.startsWith("magnet:", true)) return send(BrowserEvent.Note(R.string.browser_built_in_page))
+        if (!isWeb(url) && !url.startsWith("magnet:", true)) {
+            touched = true // chosen in GrabLine's own menu
+            return savePageFile(tab, url, null)
+        }
         send(BrowserEvent.Download(listOf(url), null, BrowserVisit(tab.url, knownFile = image)))
     }
 
@@ -484,11 +498,71 @@ class BrowserController(
         tab.pageUrl = page
         tab.finderPage = page
         if (!isWeb(url)) {
-            send(BrowserEvent.Note(R.string.browser_built_in_page))
+            savePageFile(tab, url, dispositionName(disposition)) { closeIfEmpty(tab) }
+            return
         } else {
-            send(BrowserEvent.Download(listOf(url), dispositionName(disposition), BrowserVisit(page, knownFile = true, mimeType = mime?.takeIf { it.isNotBlank() })))
+            val name = dispositionName(disposition)
+            val download = BrowserEvent.Download(listOf(url), name, BrowserVisit(page, knownFile = true, mimeType = mime?.takeIf { it.isNotBlank() }))
+            val view = tab.view
+            if (view == null || keepFile == null) {
+                send(download)
+            } else {
+                scope.launch(Dispatchers.Main) {
+                    val form = runCatching { PageFiles.isFormAnswer(view, url) }.getOrDefault(false)
+                    if (form) askToResend(tab, url, name ?: fileNameFor(null, url), download) else { send(download); closeIfEmpty(tab) }
+                }
+                return
+            }
         }
         closeIfEmpty(tab)
+    }
+
+    private fun askToResend(tab: BrowserTab, url: String, name: String, download: BrowserEvent) = send(
+        BrowserEvent.AskResend(
+            AddressInput.displayHost(url),
+            onYes = {
+                touched = true
+                savePageFile(tab, url, name, orElse = download) { closeIfEmpty(tab) }
+            },
+            onNo = { closeIfEmpty(tab) },
+        ),
+    )
+
+    private var savingPageFile = false
+
+    /** The person touched a page since the last file a page made. Without it, a page could save file after file by itself. */
+    private var touched = false
+
+    /** Only for the page on screen, one file at a time and one for each touch. [done] runs when it is over. */
+    private fun savePageFile(
+        tab: BrowserTab, url: String, name: String?, orElse: BrowserEvent = BrowserEvent.Note(R.string.browser_built_in_page), done: () -> Unit = {},
+    ) {
+        val view = tab.view
+        val keep = keepFile
+        if (view == null || keep == null || (isWeb(url) && orElse !is BrowserEvent.Download)) {
+            send(BrowserEvent.Note(R.string.browser_built_in_page))
+            return done()
+        }
+        if (savingPageFile || !touched || tab.id != activeId) return done()
+        touched = false
+        savingPageFile = true
+        val page = tab.url
+        scope.launch(Dispatchers.Main) {
+            var file: File? = null
+            try {
+                file = File.createTempFile("page", ".part", app.cacheDir)
+                val made = PageFiles.read(view, url, file)
+                send(BrowserEvent.Saved(keep(name ?: made.name, made.type, file, page)))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                send(orElse)
+            } finally {
+                savingPageFile = false
+                file?.delete()
+                done()
+            }
+        }
     }
 
     /** A window that was opened only to start a download has nothing to show. */
@@ -568,6 +642,14 @@ class BrowserController(
         view.webChromeClient = Chrome(tab)
         view.setDownloadListener { url, _, disposition, mime, _ -> onDownload(tab, url, disposition, mime) }
         view.setOnLongClickListener { onLongPress(view) }
+        view.setOnTouchListener { _, e ->
+            if (e.actionMasked == MotionEvent.ACTION_UP) touched = true
+            false
+        }
+        view.setOnKeyListener { _, _, e ->
+            if (e.action == KeyEvent.ACTION_UP) touched = true // a keyboard or a screen reader's switch
+            false
+        }
         tab.view = view
         return view
     }
@@ -690,6 +772,7 @@ class BrowserController(
             remember(tab)
             save()
             if (tab.id == activeId) scan()
+            view.evaluateJavascript(PageFiles.HOOK, null)
         }
 
         override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {

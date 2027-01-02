@@ -258,7 +258,8 @@ class DownloadEngine(
                 )
             }
             val url = request.url.trim()
-            val isVideo = video != null && !request.asFile && (request.quality != null || LinkKind.classify(url) == LinkKind.VIDEO)
+            // A known share link is a file, also when a quality came with it.
+            val isVideo = video != null && !request.asFile && !ShareLinks.isKnown(url) && (request.quality != null || LinkKind.classify(url) == LinkKind.VIDEO)
             if (isVideo) {
                 // DRM services are refused up front, with no job to retry.
                 val refusal = DrmGuard.refusal(url)
@@ -287,6 +288,25 @@ class DownloadEngine(
         }
         if (request.pcId != null) dao.setSource(id, request.pcId, request.outboxItemId)
         reevaluate()
+        return toJob(dao.get(id)!!, 0)
+    }
+
+    override suspend fun addMade(name: String?, type: String?, file: java.io.File, pageUrl: String, folderUri: String?): PhoneJob {
+        val size = file.length()
+        val free = storage.freeBytes(folderUri)
+        if (size > free) throw java.io.IOException(EngineText.needsSpace(size, free))
+        val id = addMutex.withLock {
+            val wanted = betterFileName(fileNameFor(name, ""), null, type, null)
+            val own = uniqueName(wanted, storage.existingNames(folderUri))
+            val uri = storage.publish(folderUri, own, file)
+            val now = clock()
+            dao.insert(
+                PhoneJobRow(
+                    url = pageUrl, name = own, folderUri = folderUri, status = S_COMPLETED, downloaded = size, total = size,
+                    fileUri = uri, createdAt = now, finishedAt = now, pageUrl = pageUrl,
+                ),
+            )
+        }
         return toJob(dao.get(id)!!, 0)
     }
 

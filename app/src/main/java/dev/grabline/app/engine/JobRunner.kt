@@ -25,11 +25,15 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
+import okio.GzipSource
+import okio.buffer
 
 /** Everything a runner needs from the engine. */
 internal class Env(
@@ -55,10 +59,12 @@ internal class Env(
 private class Permanent(val text: String, val keepScratch: Boolean = false) : IOException(text)
 private class Changed : IOException("file changed")
 private class RangesIgnored : IOException("ranges ignored")
+/** A 206 that is not the part we asked for. */
+private class WrongPart : IOException("wrong part")
 private class Pushback(val code: Int, val retryAfterMs: Long?) : IOException("pushback $code")
-/** The phone lost its network: not the server's fault, so it does not use up the retries. */
 /** The server itself failed (5xx): worth another try, but no fault of the phone's connection. */
 private class ServerError(val code: Int) : IOException("HTTP $code")
+/** The phone lost its network: not the server's fault, so it does not use up the retries. */
 private class Offline : IOException("offline")
 
 internal class Probe(
@@ -122,6 +128,8 @@ private class RunState(var cap: Int, var remembered: Int?) {
     val pushbacks = AtomicInteger(0)
     /** Every pushback ever, to tell whether a round of workers was turned away. */
     val pushbacksSeen = AtomicInteger(0)
+    /** Replies that were not the part we asked for. */
+    val wrongParts = AtomicInteger(0)
     @Volatile var lastCheckpoint = 0L
     var lastHalved = 0L
     var lastSampleAt = 0L
@@ -152,7 +160,8 @@ internal class JobRunner(private val env: Env, private val id: Long, private val
                     attempt()
                     return
                 } catch (e: Changed) {
-                    if (++restarts > 3) throw Permanent(EngineText.CHANGING)
+                    // In one piece there is nothing to fit together, so a file whose tag differs on every answer still arrives whole.
+                    if (++restarts > 3) { if (forceSingle) throw Permanent(EngineText.CHANGING) else forceSingle = true }
                     resetProgress(EngineText.FILE_CHANGED)
                 } catch (e: RangesIgnored) {
                     forceSingle = true
@@ -245,15 +254,24 @@ internal class JobRunner(private val env: Env, private val id: Long, private val
         }
     }
 
-    private fun strong(etag: String?) = etag?.takeIf { it.isNotBlank() && !it.startsWith("W/") }
+    /** A tag without quotes is malformed: Wikimedia sends those and then does not know them again in If-Range. */
+    private fun strong(etag: String?) = etag?.trim()?.takeIf { it.length > 2 && it.startsWith('"') && it.endsWith('"') }
 
     private fun retryAfter(resp: Response): Long? =
         resp.header("Retry-After")?.trim()?.toLongOrNull()?.let { (it * 1000).coerceIn(0, 30_000) }
 
-    /** Rule 1: a body the server compressed anyway is refused. */
-    private fun checkEncoding(resp: Response) {
-        val enc = resp.header("Content-Encoding")?.trim()
-        if (enc != null && !enc.equals("identity", ignoreCase = true)) throw Permanent(EngineText.COMPRESSED)
+    /**
+     * How the server packed the body although it was asked not to, or null for the plain file. Packed bytes never go
+     * into the file (rule 1): a whole answer is unpacked on the way, a part of one is useless.
+     */
+    private fun packing(resp: Response): String? {
+        val enc = resp.header("Content-Encoding")?.trim()?.lowercase()
+        if (enc.isNullOrEmpty() || enc == "identity") return null
+        if (enc != "gzip" && enc != "x-gzip") throw Permanent(EngineText.COMPRESSED)
+        // A .tar.gz with this label is the file itself, not a packed copy of it.
+        val path = resp.request.url.encodedPath.lowercase()
+        val type = resp.header("Content-Type")?.substringBefore(';')?.trim()?.lowercase()
+        return if (GZIP_FILES.any { path.endsWith(it) } || type in GZIP_TYPES) null else enc
     }
 
     /** Runs a call that is cancelled when the coroutine is. */
@@ -274,32 +292,47 @@ internal class JobRunner(private val env: Env, private val id: Long, private val
         }
     }
 
-    private suspend fun probe(url: String): Probe {
-        val req = Request.Builder().url(url).header("Range", "bytes=0-0").header("Accept-Encoding", "identity").build()
-        return execute(req) { resp ->
-            checkEncoding(resp)
+    /**
+     * Asks for the first byte, which tells the size and whether the server can send parts. Some servers
+     * refuse or garble that question but send the file itself without trouble, so they are asked plainly.
+     */
+    private suspend fun probe(url: String): Probe =
+        (if (forceSingle) null else ask(url, ranged = true)) ?: checkNotNull(ask(url, ranged = false))
+
+    /** Null when the server cannot answer a ranged question. */
+    private suspend fun ask(url: String, ranged: Boolean): Probe? {
+        val b = Request.Builder().url(url).header("Accept-Encoding", "identity")
+        if (ranged) b.header("Range", "bytes=0-0")
+        return execute(b.build()) { resp ->
             when (resp.code) {
                 206 -> {
-                    val cr = parseContentRange(resp.header("Content-Range"))
-                    if (cr == null || cr.start != 0L) throw Permanent(EngineText.WRONG_RANGE)
+                    if (!ranged) throw Permanent(EngineText.WRONG_RANGE)
+                    // Only the size is taken from here, so a server that sends another byte than the first
+                    // (vimm.net sends the last) still counts: every later part is checked before it is written.
+                    val cr = parseContentRange(resp.header("Content-Range")) ?: return@execute null
+                    val size = cr.total.takeIf { packing(resp) == null }
                     Probe(
-                        cr.total, cr.total != null, strong(resp.header("ETag")), resp.header("Last-Modified"),
+                        size, size != null, strong(resp.header("ETag")), resp.header("Last-Modified"),
                         resp.header("Content-Disposition"), resp.header("Content-Type"), resp.request.url.toString(),
                     )
                 }
-                200 -> Probe(
-                    resp.body?.contentLength()?.takeIf { it >= 0 },
-                    false, strong(resp.header("ETag")), resp.header("Last-Modified"),
-                    resp.header("Content-Disposition"), resp.header("Content-Type"), resp.request.url.toString(),
-                )
-                416 -> if (resp.header("Content-Range")?.trim()?.matches(Regex("""bytes \*/0""", RegexOption.IGNORE_CASE)) == true) {
-                    Probe(0, false, null, null)
-                } else throw Permanent(EngineText.server(416))
+                200 -> {
+                    Probe(
+                        resp.body?.contentLength()?.takeIf { it >= 0 && packing(resp) == null },
+                        false, strong(resp.header("ETag")), resp.header("Last-Modified"),
+                        resp.header("Content-Disposition"), resp.header("Content-Type"), resp.request.url.toString(),
+                    )
+                }
                 429, 503 -> throw Pushback(resp.code, retryAfter(resp))
-                401, 403 -> throw Permanent(EngineText.REFUSED)
                 404, 410 -> throw Permanent(EngineText.NOT_FOUND)
-                in 400..499 -> throw Permanent(EngineText.server(resp.code))
-                else -> throw ServerError(resp.code)
+                else -> when {
+                    resp.code == 416 && EMPTY_FILE.matches(resp.header("Content-Range").orEmpty().trim()) ->
+                        Probe(0, false, null, null)
+                    ranged && resp.code in RANGE_REFUSALS -> null
+                    resp.code == 401 || resp.code == 403 -> throw Permanent(EngineText.REFUSED)
+                    resp.code in 400..499 -> throw Permanent(EngineText.server(resp.code))
+                    else -> throw ServerError(resp.code)
+                }
             }
         }
     }
@@ -310,11 +343,13 @@ internal class JobRunner(private val env: Env, private val id: Long, private val
         else -> false
     }
 
+    private fun isPage(probe: Probe): Boolean =
+        probe.contentType?.substringBefore(';')?.trim()?.lowercase() in PAGE_TYPES &&
+            probe.disposition.orEmpty().let { "attachment" !in it.lowercase() && "filename" !in it.lowercase() }
+
     /** A sign-in or error page must not be saved under the name of the file that was asked for. */
     private fun checkNotAPage(job: PhoneJobRow, probe: Probe) {
-        val type = probe.contentType?.substringBefore(';')?.trim()?.lowercase() ?: return
-        if (type !in PAGE_TYPES) return
-        if (probe.disposition.orEmpty().let { "attachment" in it.lowercase() || "filename" in it.lowercase() }) return
+        if (!isPage(probe)) return
         val expected = job.expectedType?.substringBefore(';')?.trim()?.lowercase()
         val fileExpected = (expected != null && expected !in PAGE_TYPES) || LinkKind.classify(job.url) == LinkKind.FILE
         if (fileExpected) throw Permanent(EngineText.PAGE_INSTEAD)
@@ -335,7 +370,15 @@ internal class JobRunner(private val env: Env, private val id: Long, private val
         val job0 = dao.get(id) ?: return
         state = RunState(1, job0.connectionCap)
         client = env.client.forVisit(env.session, job0.pageUrl)
-        val probe = retrying { probe(job0.url) }
+        var address = ShareLinks.direct(job0.url) ?: job0.url
+        var probe = retrying { probe(address) }
+        if (isPage(probe) && job0.expectedType?.substringBefore(';')?.trim()?.lowercase() !in PAGE_TYPES) {
+            // "Your download will start shortly": go where that page leads.
+            runInterruptible(env.io) { LandingPage.follow(client, address) }?.let { file ->
+                address = file
+                probe = retrying { probe(file) }
+            }
+        }
         checkNotAPage(job0, probe)
         nameFromServer(job0, probe)
         val scratch = env.storage.scratchFile(id)
@@ -362,7 +405,8 @@ internal class JobRunner(private val env: Env, private val id: Long, private val
         }
         dao.saveProbe(id, total, probe.etag, probe.lastModified, rangeMode, notice)
 
-        val cap = minOf(cfg.connectionsPerFile, job0.connectionCap ?: Int.MAX_VALUE).coerceAtLeast(1)
+        val polite = if (BrowserUserAgent.asksForNames(address.toHttpUrlOrNull()?.host)) BrowserUserAgent.POLITE_CONNECTIONS else Int.MAX_VALUE
+        val cap = minOf(cfg.connectionsPerFile, job0.connectionCap ?: Int.MAX_VALUE, polite).coerceAtLeast(1)
         state.cap = if (rangeMode) cap else 1
         val plan = SegmentPlan(initialSegments(segRows, total, rangeMode, cap), env.minSegment)
 
@@ -370,7 +414,7 @@ internal class JobRunner(private val env: Env, private val id: Long, private val
         RandomAccessFile(scratch, "rw").use { raf ->
             if (total != null && raf.length() != total) raf.setLength(total)
             try {
-                runWorkers(Ctx(plan, raf, job0.url, total, rangeMode, probe.validator))
+                runWorkers(Ctx(plan, raf, address, total, rangeMode, probe.validator))
                 finish(plan, raf, total, job0)
                 finished = true
             } finally {
@@ -441,6 +485,13 @@ internal class JobRunner(private val env: Env, private val id: Long, private val
                 coroutineContext.ensureActive()
                 if (e is Changed || e is RangesIgnored || e is Offline) throw e
                 if (isNoSpace(e)) throw Permanent(EngineText.OUT_OF_SPACE, keepScratch = true)
+                if (e is WrongPart) {
+                    // Once may be a hiccup. A server that keeps doing it is asked for the whole file instead.
+                    val times = state.wrongParts.incrementAndGet()
+                    if (times > WRONG_PART_TRIES) throw RangesIgnored()
+                    delay(backoff(times))
+                    continue
+                }
                 val n = countFailure(e)
                 if (!c.rangeMode) c.plan.restart(seg)
                 delay(backoff(n))
@@ -492,17 +543,18 @@ internal class JobRunner(private val env: Env, private val id: Long, private val
         val code = resp.code
         when {
             code == 206 && c.rangeMode -> {
-                checkEncoding(resp)
+                if (packing(resp) != null) throw WrongPart()
                 val cr = parseContentRange(resp.header("Content-Range"))
                 // Rule 2: the reply must be the range we asked for, before a byte is written.
-                if (cr == null || cr.start != reqStart || (reqEnd != Long.MAX_VALUE && cr.end > reqEnd - 1)) throw Permanent(EngineText.WRONG_RANGE)
+                if (cr == null || cr.start != reqStart || (reqEnd != Long.MAX_VALUE && cr.end > reqEnd - 1)) throw WrongPart()
                 if (cr.total != null && cr.total != c.total) throw Changed()
                 stream(c, seg, index, resp, reqStart)
             }
             code == 206 -> throw Permanent(EngineText.WRONG_RANGE)
-            code == 200 && c.rangeMode -> throw if (sentIfRange) Changed() else RangesIgnored() // rule 3
+            // Rule 3. The same tag on the whole file means it did not change: the server just does not do If-Range.
+            code == 200 && c.rangeMode ->
+                throw if (sentIfRange && c.validator != (strong(resp.header("ETag")) ?: resp.header("Last-Modified"))) Changed() else RangesIgnored()
             code == 200 -> {
-                checkEncoding(resp)
                 if (reqStart != 0L) throw IOException("restart needed")
                 stream(c, seg, index, resp, 0)
             }
@@ -517,7 +569,8 @@ internal class JobRunner(private val env: Env, private val id: Long, private val
     }
 
     private suspend fun stream(c: Ctx, seg: Seg, index: Int, resp: Response, startOffset: Long) {
-        val src = (resp.body ?: throw IOException("Empty reply")).source()
+        val body = (resp.body ?: throw IOException("Empty reply")).source()
+        val src = if (packing(resp) == null) body else GzipSource(body).buffer()
         val buf = ByteArray(32 * 1024)
         var offset = startOffset
         while (true) {
@@ -589,6 +642,13 @@ internal class JobRunner(private val env: Env, private val id: Long, private val
     private companion object {
         /** Segment progress reaches Room at most this often. */
         const val CHECKPOINT_MS = 500L
+        /** Wrong parts forgiven before the file is downloaded in one piece. */
+        const val WRONG_PART_TRIES = 2
+        val EMPTY_FILE = Regex("""bytes \*/0""", RegexOption.IGNORE_CASE)
+        /** Answers that may be about asking for a part, not about the file. */
+        val RANGE_REFUSALS = setOf(400, 403, 405, 406, 412, 416, 428, 501)
+        val GZIP_FILES = listOf(".gz", ".tgz", ".svgz")
+        val GZIP_TYPES = setOf("application/gzip", "application/x-gzip", "application/x-tgz")
         val PAGE_TYPES = setOf("text/html", "application/xhtml+xml")
     }
 }

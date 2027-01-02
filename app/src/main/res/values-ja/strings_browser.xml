@@ -69,7 +69,11 @@
     <string name="browser_copy_link">リンクをコピー</string>
     <string name="browser_share_link">リンクを共有</string>
     <string name="browser_download_picture">画像をダウンロード</string>
-    <string name="browser_built_in_page">このファイルはページ内で作られるため、GrabLineではダウンロードできません。</string>
+    <string name="browser_built_in_page">ページからこのファイルを受け取れませんでした。ページのダウンロードボタンをもう一度押してください。</string>
+    <string name="browser_saved_file">%1$sを保存しました</string>
+    <string name="browser_resend_title">このファイルをダウンロードしますか？</string>
+    <string name="browser_resend_text">ファイルを取得するには、GrabLine が %1$s のフォームをもう一度送信する必要があります。支払いや注文の後には行わないでください。</string>
+    <string name="browser_resend_yes">ダウンロード</string>
     <string name="browser_other_app">このリンクは別のアプリを開きます。GrabLineはこのページのままです。</string>
     <string name="browser_bad_certificate">このサイトのセキュリティ証明書が無効なため、ページを開きませんでした。通信を誰かに読まれたり、変更されたりするおそれがあります。</string>
     <string name="browser_page_stopped">このページは動作を停止しました。</string>

@@ -69,7 +69,11 @@
     <string name="browser_copy_link">Copier le lien</string>
     <string name="browser_share_link">Partager le lien</string>
     <string name="browser_download_picture">Télécharger l\'image</string>
-    <string name="browser_built_in_page">Ce fichier est créé dans la page, GrabLine ne peut donc pas le télécharger.</string>
+    <string name="browser_built_in_page">La page n\'a pas transmis ce fichier. Réessayez son bouton de téléchargement.</string>
+    <string name="browser_saved_file">%1$s enregistré</string>
+    <string name="browser_resend_title">Télécharger ce fichier ?</string>
+    <string name="browser_resend_text">Pour obtenir le fichier, GrabLine doit renvoyer le formulaire de %1$s. Ne le faites pas après un paiement ou une commande.</string>
+    <string name="browser_resend_yes">Télécharger</string>
     <string name="browser_other_app">Ce lien ouvre une autre appli. GrabLine reste sur la page.</string>
     <string name="browser_bad_certificate">Le certificat de sécurité de ce site n\'est pas valide, la page n\'a donc pas été ouverte. Quelqu\'un pourrait lire ou modifier ce qu\'il envoie.</string>
     <string name="browser_page_stopped">Cette page a cessé de fonctionner.</string>

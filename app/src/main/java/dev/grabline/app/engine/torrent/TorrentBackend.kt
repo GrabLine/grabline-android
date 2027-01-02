@@ -48,6 +48,9 @@ interface TorrentBackend {
     suspend fun add(source: TorrentSource, saveDir: File, resumeData: ByteArray?, sequential: Boolean, wanted: List<Boolean>?): String
 
     fun snapshot(hash: String): TorrentSnapshot?
+
+    /** The pieces of a torrent that names HTTPS web seeds (null when it has none, or its contents are not known yet). */
+    fun pieces(hash: String): PieceStore? = null
     fun setSequential(hash: String, on: Boolean)
     fun setWanted(hash: String, wanted: List<Boolean>)
 

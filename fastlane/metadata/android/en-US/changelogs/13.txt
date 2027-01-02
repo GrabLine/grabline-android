@@ -1,0 +1,7 @@
+Many more websites work.
+
+- Files a page makes itself, such as exports and converted files, can be saved from the built-in browser.
+- Mirror pages, picture pages and share links (Google Drive, Dropbox, OneDrive and more) lead to the real file.
+- "The server sent the wrong part of the file" no longer stops a download that has just begun.
+- Torrents also use web servers with HTTPS.
+- Better file names.

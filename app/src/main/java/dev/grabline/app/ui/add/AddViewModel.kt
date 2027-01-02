@@ -246,6 +246,11 @@ class AddViewModel(
                 }
         }
         viewModelScope.launch {
+            // Many sites with a video on the page are not in our list, and the video engine may know them: look without being asked.
+            state.map { s -> s.links.singleOrNull()?.takeIf { s.canTryAsVideo && (s.pcOnline || (s.deviceIsPhone && phone?.video != null)) } }
+                .distinctUntilChanged().collect { page -> if (page != null) tryAsVideo() }
+        }
+        viewModelScope.launch {
             state.map { it.analyzeTarget }.distinctUntilChanged().collectLatest { target ->
                 if (target == null) {
                     transient.update { it.copy(analysis = AnalysisUi.Idle) }
