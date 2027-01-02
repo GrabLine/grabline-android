@@ -36,6 +36,8 @@ Status: todo / doing / review / done. Repo: **D** = desktop worktree `GrabLine-p
 
 **v0.2.5 (2027-01-02):** sites that refuse the video engine. When a site refuses it, the page's own stream or file, as played in the built-in browser, is used instead; the add sheet says to press play when nothing has played yet and offers the built-in browser for a pasted link. Vimeo is asked through its player first. Checked on the Redmi 12 without signing in anywhere: Vimeo, Rumble and Reddit downloaded; Audiomack and Bandcamp offered after pressing play, not downloaded in full. 710 unit tests and lint pass; the on-device tests were not run again.
 
+**v0.2.6 (2027-01-02):** maintenance. Android Gradle plugin 9 and API 37 to build with (targetSdk stays 36), libraries updated: sshj 0.50, BouncyCastle 1.87, OkHttp 4.12.1 (blocks compromised certificate authorities), ad list refreshed. SFTP servers that offer only SHA-1 keys or CBC ciphers no longer connect. 710 unit tests and lint pass. Checked on the Redmi 12 with a trial copy before the OkHttp and ad list updates: the main screens, an SFTP download and pairing with a test PC.
+
 **Next step:** a download from a site where the user is signed in, on a real phone (needs a person to sign in). Native-speaker translation review is still open.
 
 ## Phase 0 - Setup
