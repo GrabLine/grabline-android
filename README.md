@@ -31,9 +31,7 @@ phone, or from the [latest release](https://github.com/GrabLine/grabline-android
 with SHA-256 checksums. Android 8 or later. Every release is signed with the same
 key, so a new version installs over the old one. Not on F-Droid or Google Play yet.
 
-The app is in beta: all six phases are built (PC remote, phone downloads, video,
-moving files between devices, torrents and file servers), and the
-[build plan](docs/BUILD_PLAN.md) lists what is still being checked.
+The app is in beta. The [build plan](docs/BUILD_PLAN.md) lists what is still being checked.
 
 ## Features
 

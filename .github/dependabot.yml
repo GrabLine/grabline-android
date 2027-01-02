@@ -7,7 +7,9 @@ updates:
       day: monday
       time: "09:00"
       timezone: Asia/Karachi
-    open-pull-requests-limit: 5
+    # Newer libraries need Android plugin 9 and API 37. Version updates wait for
+    # that move; security updates still arrive.
+    open-pull-requests-limit: 0
     groups:
       # The Android plugin, Kotlin, KSP and Gradle have to move together, and
       # often need build script changes, so they must not hold back the rest.
