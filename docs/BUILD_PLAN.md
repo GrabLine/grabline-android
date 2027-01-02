@@ -32,6 +32,8 @@ Status: todo / doing / review / done. Repo: **D** = desktop worktree `GrabLine-p
 
 **v0.2.2 (2026-12-27; the v0.2.1 tag was never published, its build failed on a timing fault in the speed limit):** fixes from a full pass on a Redmi 12 (Android 15): players of video sites inside other pages, the speed limit for videos, video sizes, the row name of a video with subtitles, subtitle languages by name, an own page for addresses that cannot be reached, clearer server errors, protected links in a group, the list following new rows, the scroll position of Settings. 678 unit tests and lint pass.
 
+**v0.2.4 (2027-01-02):** websites. Files a page makes itself (blob and data addresses) and files that answer a form can be saved from the built-in browser; pages that lead to a file (mirror lists, "your download starts soon", picture hosts) and share links are followed; a wrong first range no longer stops a download; HTTPS web seeds for torrents. `SiteCheckTest` downloads from the 122 links in `androidTest/assets`: 108 work on an emulator, two of them at the second try. The rest need a sign-in, refuse downloaders, or cannot be reached from the test network. 706 unit tests, 60 on-device tests (emulator) and lint pass. The earlier builds of this work ran on the Redmi 12; the final one only on an emulator.
+
 **Next step:** a download from a site where the user is signed in, on a real phone (needs a person to sign in). Native-speaker translation review is still open.
 
 ## Phase 0 - Setup
