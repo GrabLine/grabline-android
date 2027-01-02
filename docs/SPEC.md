@@ -1,5 +1,3 @@
-<!-- Snapshot of Claude Docs "GrabLine for Android: Product & QA Spec" (https://claude.ai/artifact/H6Jmk4WYMAnRxdvuiMEVWJ), doc revision 24, taken 2026-11-14. The live doc is the source of truth; refresh this snapshot when it changes. -->
-
 # GrabLine for Android: Product & QA Spec
 
 Nov 14, 2026 · @zain

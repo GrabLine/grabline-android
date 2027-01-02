@@ -25,6 +25,3 @@ Thumbs.db
 *.jks
 *.keystore
 keystore.properties
-# Local machine facts
-CLAUDE.local.md
-.claude/settings.local.json

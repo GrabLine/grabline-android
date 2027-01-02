@@ -9,7 +9,7 @@ dials 127.0.0.1 instead of the emulator's 10.0.2.2.
 Starts the desktop peer (scripts/e2e/phone_peer.py in the desktop repo) with a
 throwaway data dir, waits for its pairing code, runs PcEndToEndTest on the
 emulator with that code, then stops the peer and prints what the PC saw.
-Machine paths come from CLAUDE.local.md; override them with the flags.
+Override the machine paths with the flags.
 """
 
 from __future__ import annotations
