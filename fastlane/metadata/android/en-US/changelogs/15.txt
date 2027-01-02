@@ -1,0 +1,5 @@
+Maintenance release: newer and safer parts inside, nothing new to learn.
+
+- SFTP, encryption and the other built-in libraries are updated, with known security fixes.
+- The ad blocker's list is refreshed.
+- Very old SFTP servers that only offer outdated encryption (SHA-1 keys or CBC ciphers) no longer connect. Update the server if you see a connection error.
