@@ -17,6 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.ui.platform.LocalResources
 import dev.grabline.app.ui.theme.Button
 import dev.grabline.app.ui.theme.TextButton
 import androidx.compose.runtime.mutableStateOf
@@ -170,6 +171,7 @@ fun DownloadDetailsScreen(
     onOpenInBrowser: ((String) -> Unit)? = null,
 ) {
     val context = LocalContext.current
+    val resources by rememberUpdatedState(LocalResources.current)
     val (host, sharedHost) = dev.grabline.app.ui.common.rememberAppSnackbar()
     val scope = rememberCoroutineScope()
     val undoLabel = stringResource(R.string.action_undo)
@@ -184,7 +186,7 @@ fun DownloadDetailsScreen(
                 when (m) {
                     is DownloadMessage.Error -> host.showSnackbar(localizeEngineMessage(context, m.text))
                     is DownloadMessage.Note -> host.showSnackbar(
-                        context.getString(
+                        resources.getString(
                             when (m.note) {
                                 DetailsNote.CopyStarted -> R.string.note_copy_started
                                 DetailsNote.SendingToPc -> R.string.note_sending_to_pc
@@ -194,7 +196,7 @@ fun DownloadDetailsScreen(
                         ),
                     )
                     is DownloadMessage.UndoOffer -> {
-                        val text = context.getString(
+                        val text = resources.getString(
                             if (m.action == RowAction.Cancel) R.string.undo_cancelled_one else R.string.undo_removed_one,
                             m.name,
                         )
@@ -253,6 +255,7 @@ private fun DetailsBody(
     onOpenInBrowser: ((String) -> Unit)? = null,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     var choosingPc by remember { mutableStateOf(false) }
     val statuses = AndroidStatusStrings(context)
     if (choosingPc) {
@@ -317,9 +320,9 @@ private fun DetailsBody(
                 Text(
                     when {
                         total != null && total > 0 ->
-                            context.getString(R.string.size_of, sizeText(context, row.downloaded), sizeText(context, total))
-                        row.downloaded > 0 -> context.getString(R.string.bytes_counted, sizeText(context, row.downloaded))
-                        else -> context.getString(R.string.size_unknown)
+                            resources.getString(R.string.size_of, sizeText(context, row.downloaded), sizeText(context, total))
+                        row.downloaded > 0 -> resources.getString(R.string.bytes_counted, sizeText(context, row.downloaded))
+                        else -> resources.getString(R.string.size_unknown)
                     },
                     style = MonoNumbers,
                 )
@@ -338,7 +341,7 @@ private fun DetailsBody(
         Field(stringResource(R.string.detail_source)) { SelectionContainer { Text(row.url) } }
         if (!row.isPhone || !ended) Field(stringResource(R.string.detail_destination)) {
             if (row.isPhone) Text(stringResource(R.string.detail_saved_on_phone))
-            else Text(state.queueName?.let { context.getString(R.string.detail_queue_named, it) } ?: stringResource(R.string.detail_queue_default))
+            else Text(state.queueName?.let { resources.getString(R.string.detail_queue_named, it) } ?: stringResource(R.string.detail_queue_default))
         }
         Field(stringResource(R.string.detail_device)) { DeviceBadge(row.device) }
 

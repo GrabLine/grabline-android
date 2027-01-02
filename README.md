@@ -68,7 +68,7 @@ expire after 2 minutes. [docs/PROTOCOL.md](docs/PROTOCOL.md) has the details.
 
 ## Build from source
 
-You need JDK 17 and the Android SDK (compileSdk 36, minSdk 26).
+You need JDK 17 and the Android SDK (compileSdk 37.1, minSdk 26).
 
 ```sh
 git clone https://github.com/GrabLine/grabline-android.git

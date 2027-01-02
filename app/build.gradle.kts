@@ -2,7 +2,6 @@ import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
@@ -30,7 +29,9 @@ val splitAbis = gradle.startParameter.taskNames.any { it.contains("release", ign
 
 android {
     namespace = "dev.grabline.app"
-    compileSdk = 36
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
 
     defaultConfig {
         applicationId = "dev.grabline.app"
@@ -56,6 +57,8 @@ android {
     packaging {
         // youtubedl-android loads Python and FFmpeg from zipped .so files in the native library directory.
         jniLibs.useLegacyPackaging = true
+        // The three BouncyCastle jars each carry the same licence file.
+        resources.pickFirsts += "META-INF/LICENSE.md"
     }
 
     signingConfigs {
@@ -106,7 +109,7 @@ ksp {
 
 // sshd-sftp registers a java.nio FileSystemProvider that breaks Robolectric's native SQLite loading on the test
 // classpath. The in-process SFTP test server does not need it, so test builds use a copy without that one file.
-val sshdSftp by configurations.creating { isTransitive = false }
+val sshdSftp = configurations.create("sshdSftp") { isTransitive = false }
 val cleanSshdSftp = tasks.register<Jar>("cleanSshdSftp") {
     archiveFileName.set("sshd-sftp-clean.jar")
     destinationDirectory.set(layout.buildDirectory.dir("test-libs"))

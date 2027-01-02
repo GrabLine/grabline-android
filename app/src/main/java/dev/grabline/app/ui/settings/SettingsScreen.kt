@@ -18,6 +18,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.ui.platform.LocalResources
 import dev.grabline.app.ui.theme.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
@@ -140,6 +141,7 @@ private fun SettingsMain(
     onStats: () -> Unit,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     fun <T> put(setting: Setting<T>, value: T) {
         scope.launch { settings.set(setting, value) }
@@ -159,9 +161,9 @@ private fun SettingsMain(
                 withContext(Dispatchers.IO) {
                     context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(text.toByteArray()) }
                 }
-                context.getString(R.string.settings_exported)
+                resources.getString(R.string.settings_exported)
             } catch (e: Exception) {
-                context.getString(R.string.settings_export_failed)
+                resources.getString(R.string.settings_export_failed)
             }
         }
     }
@@ -179,7 +181,7 @@ private fun SettingsMain(
                 onLanguageChange(lang)
                 context.resources.getQuantityString(R.plurals.settings_imported, n, n)
             } catch (e: Exception) {
-                context.getString(R.string.settings_import_failed)
+                resources.getString(R.string.settings_import_failed)
             }
         }
     }

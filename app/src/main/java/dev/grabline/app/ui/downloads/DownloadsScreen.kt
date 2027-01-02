@@ -12,6 +12,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.text.input.ImeAction
 import dev.grabline.app.ui.common.BrandMark
 import dev.grabline.app.ui.common.Panel
@@ -583,6 +584,7 @@ private fun actionLabelPlain(context: android.content.Context, a: RowAction): St
 @Composable
 private fun RowBody(row: DownloadRow, selected: Boolean, onAction: ((RowAction) -> Unit)? = null, onOpenFile: () -> Unit = {}) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val statusStrings = AndroidStatusStrings(context)
     Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -612,9 +614,9 @@ private fun RowBody(row: DownloadRow, selected: Boolean, onAction: ((RowAction) 
             // Size, speed and time left, separated by dots: with a plain gap they read as one run of numbers.
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 val counted = if (row.total != null && row.total > 0) {
-                    context.getString(R.string.size_of, sizeText(context, row.downloaded), sizeText(context, row.total))
+                    resources.getString(R.string.size_of, sizeText(context, row.downloaded), sizeText(context, row.total))
                 } else {
-                    context.getString(R.string.bytes_counted, sizeText(context, row.downloaded))
+                    resources.getString(R.string.bytes_counted, sizeText(context, row.downloaded))
                 }
                 val muted = MaterialTheme.colorScheme.onSurfaceVariant
                 val extras = listOfNotNull(
